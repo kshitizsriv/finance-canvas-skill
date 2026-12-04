@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finance canvas</title>
+<!--
+  Finance Canvas template. To make a canvas: copy this file, then replace ONLY the SPEC object at
+  the bottom (see references/panel-spec.md). Everything else is the rendering engine. The page
+  makes no network requests, so a user's numbers never leave the file.
+-->
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1113);--panel:light-dark(#fafafa,#16191c);--card:light-dark(#ffffff,#1b1f23);
+ --line:light-dark(#e4e4e7,#2a2f35);--line2:light-dark(#d4d4d8,#3a4048);--ink:light-dark(#18181b,#eceef0);
+ --ink2:light-dark(#52525b,#a3a9b1);--ink3:light-dark(#71717a,#8a919a);--accent:light-dark(#0f5132,#4ec98d);
+ --accent-ink:light-dark(#ffffff,#08140e);--soft:light-dark(#ecf5f0,#13281d);--good:light-dark(#15803d,#4ade80);
+ --bad:light-dark(#b42318,#f87171);--track:light-dark(#f4f4f5,#22272c);
+ --b1:light-dark(#1d4e89,#7fb2ef);--b2:light-dark(#c2621a,#f0a45f);--b3:light-dark(#a3245c,#f08bb9);
+ --r:12px;--font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus{outline:none}:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1280px;margin:0 auto;padding:20px clamp(14px,3vw,32px) 40px}
+header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.eyebrow{font-size:12.5px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
+h1{font-size:clamp(20px,2.4vw,26px);line-height:1.2;margin:2px 0 0;font-weight:650;letter-spacing:-.01em;text-wrap:balance}
+.asof{font-size:12.5px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.hero .big{font-size:clamp(28px,4.2vw,40px);line-height:1.1;font-weight:650;letter-spacing:-.02em}
+.hero .sub{font-size:14px;color:var(--ink2);margin-top:4px}
+.hero .missing{font-size:clamp(19px,2.4vw,22px);font-weight:650}
+.tone-good{color:var(--good);font-weight:600}.tone-bad{color:var(--bad);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;padding:2px;border-radius:10px;background:var(--track);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--ink2);height:34px;padding:0 12px;border-radius:8px;font-size:13.5px;font-weight:550;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.switch{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;font-size:13.5px;font-weight:550;height:36px;padding:0 2px}
+.switch .t{width:34px;height:20px;border-radius:99px;background:var(--line2);position:relative;transition:background .15s}
+.switch .t::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:99px;background:#fff;transition:left .15s}
+.switch[aria-checked=true] .t{background:var(--accent)}.switch[aria-checked=true] .t::after{left:17px}
+.chartbox{position:relative;height:clamp(230px,34vw,330px);touch-action:none}
+.chartbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.caption{font-size:12.5px;color:var(--ink2);margin-top:6px}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:none;z-index:2;white-space:nowrap}
+.tip b{font-size:13px}
+.lever label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;color:var(--ink2)}
+.lever label b{color:var(--ink);font-size:16px}
+.lever .mk{font-size:12.5px}
+.rangewrap{position:relative;height:40px;display:flex;align-items:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%));margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--card);border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--card);border:2px solid var(--accent)}
+.marker{position:absolute;top:8px;width:2px;height:24px;background:var(--ink);pointer-events:none;margin-left:-1px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.field{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:8px 10px}
+.field.blank{border:1.5px dashed var(--accent)}
+.field span{font-size:12px;font-weight:550;color:var(--ink2);display:flex;justify-content:space-between;gap:6px}
+.field>i{font-style:normal;font-size:11.5px;color:var(--ink3)}
+.field input{border:0;background:transparent;padding:0;font-size:16px;font-weight:600;width:100%;font-variant-numeric:tabular-nums}
+.field input::placeholder{color:var(--accent);font-weight:600;opacity:1}
+.choice{display:flex;flex-direction:column;gap:6px}
+.choice>span{font-size:12.5px;font-weight:550;color:var(--ink2)}
+h2{font-size:15px;margin:0;font-weight:650}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cards button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:72px}
+.cards button b{font-size:17px;color:var(--accent)}.cards button small{font-size:12.5px;color:var(--ink2)}
+.cards button:hover{border-color:var(--accent)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:650;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+details[open] summary::after{transform:rotate(-135deg)}
+.prose{font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap}
+.sources{display:flex;flex-direction:column;gap:6px;margin:6px 0 0;padding:0;list-style:none;font-size:13px}
+.sources a{color:var(--accent);text-underline-offset:2px}.sources small{color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:38px;padding:4px 14px;font-size:13.5px;cursor:pointer}
+.chips button:hover{border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:12px;color:var(--ink2);font-weight:600}
+.tablebox{max-height:330px;overflow:auto}
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .rk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--track)}
+.row .rk.on{background:var(--accent);color:var(--accent-ink)}
+.row .nm b{font-size:14px}.row .nm small{display:block;color:var(--ink2);font-size:12.5px}
+.row .amt{text-align:right;font-size:13.5px}.row .amt small{display:block;color:var(--ink2)}
+.row button{border:1px solid var(--line);background:var(--card);border-radius:8px;height:30px;padding:0 10px;font-size:12.5px;cursor:pointer}
+.split{position:relative;height:42px;border-radius:10px;display:flex;overflow:visible;touch-action:none;user-select:none}
+.split .s{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12.5px;font-weight:650;overflow:hidden;white-space:nowrap}
+.split .s:first-child{border-radius:10px 0 0 10px}.split .s:last-of-type{border-radius:0 10px 10px 0}
+.split .h{position:absolute;top:-5px;bottom:-5px;width:24px;margin-left:-12px;border:0;background:transparent;cursor:ew-resize;padding:0}
+.split .h::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:6px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--soft);color:var(--accent)}
+.foot{font-size:12px;color:var(--ink3);margin-top:16px;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:99px;height:34px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer}
+.btn[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ============================== SPEC: replace this object ============================== */
+const SPEC = {
+  title: 'Can you reach ₹25 lakh for a house in 7 years?',
+  eyebrow: 'Savings goal',
+  asOf: '2026-12-04',
+  currency: 'INR', locale: 'en-IN',
+  inputs: [
+    { key: 'target', label: 'Goal', unit: 'money', value: 2500000, min: 100000, max: 20000000, step: 50000, role: 'personal', importance: 2 },
+    { key: 'saved', label: 'Already saved', unit: 'money', value: 200000, min: 0, max: 10000000, step: 10000, role: 'personal', importance: 2 },
+    { key: 'monthly', label: 'Monthly saving', unit: 'money', value: null, min: 1000, max: 200000, step: 500, role: 'personal', importance: 3 },
+    { key: 'years', label: 'Years', unit: 'years', value: 7, min: 1, max: 40, step: 1, role: 'personal', importance: 2 },
+    { key: 'stepup', label: 'Yearly step-up', unit: 'percent', value: 0, min: 0, max: 25, step: 1, role: 'assumption', importance: 1 },
+    { key: 'ret', label: 'Return a year', unit: 'choice', value: 'mid', role: 'assumption', importance: 3,
+      options: [{ label: '6–8%', value: 'low' }, { label: '8–11%', value: 'mid' }, { label: '10–13%', value: 'high' }] },
+    { key: 'real', label: 'Today’s money', unit: 'toggle', value: false, role: 'assumption', importance: 3 },
+    { key: 'inflation', label: 'Inflation', unit: 'percent', value: 6, min: 0, max: 15, step: 0.5, role: 'assumption', importance: 1, note: 'assumed' }
+  ],
+  lever: 'monthly',
+  compute(v) {
+    const R = { low: [6, 8], mid: [8, 11], high: [10, 13] }[v.ret];
+    const grow = (rate) => {
+      const pts = []; let bal = v.saved, put = v.saved, m = v.monthly;
+      for (let mo = 0; mo <= v.years * 12; mo++) {
+        if (mo > 0) { bal = bal * (1 + rate / 1200) + m; put += m; if (mo % 12 === 0) m *= 1 + v.stepup / 100; }
+        if (mo % 12 === 0) pts.push({ bal, put });
+      }
+      return pts;
+    };
+    const lo = grow(R[0]), hi = grow(R[1]);
+    const d = (t) => (v.real ? Math.pow(1 + v.inflation / 100, t) : 1);
+    const series = lo.map((p, t) => ({ x: t, low: p.bal / d(t), high: hi[t].bal / d(t), put: p.put / d(t) }));
+    const end = series[series.length - 1], short = v.target - end.low;
+    if (v._inner) return { end };
+    // Monthly needed so the LOW scenario reaches the goal (search, so step-up and inflation stay consistent).
+    let need = v.monthly;
+    if (short > 0) { let a = v.monthly, b = v.monthly * 20 + v.target; for (let i = 0; i < 60; i++) { const mid = (a + b) / 2; const s = this.compute.call(this, { ...v, monthly: mid, _inner: 1 }); if (s.end.low >= v.target) b = mid; else a = mid; } need = Math.ceil(b / 500) * 500; }
+    let years = null; if (short > 0) { for (let y = v.years + 1; y <= 40; y++) { if (this.compute.call(this, { ...v, years: y, _inner: 1 }).end.low >= v.target) { years = y; break; } } }
+    return { series, end, short, need, years, lump: short > 0 ? Math.ceil(short / Math.pow(1 + R[0] / 1200, v.years * 12) / 10000) * 10000 : 0 };
+  },
+  hero(r, v, f) {
+    return {
+      big: f.money(r.end.low) + ' – ' + f.money(r.end.high),
+      sub: 'by ' + f.yearLabel(v.years) + (v.real ? ', in today’s money' : ''),
+      verdict: r.short > 0 ? 'short by up to ' + f.money(r.short) : 'on track for ' + f.money(v.target),
+      tone: r.short > 0 ? 'bad' : 'good'
+    };
+  },
+  chart: {
+    kind: 'band', x: 'x', xFormat: 'yearFromNow', low: 'low', high: 'high', unit: 'money',
+    lines: [{ key: 'put', label: 'You put in', dash: true }],
+    reference: { input: 'target', label: 'Goal' },
+    xHandle: { input: 'years' }
+  },
+  marker(r, v, f) { return r.short > 0 ? { value: r.need, label: 'Needed for goal ' + f.money(r.need) } : null; },
+  table: { from: 'series', columns: [{ key: 'x', label: 'Year', unit: 'yearFromNow' }, { key: 'put', label: 'Put in', unit: 'money' }, { key: 'low', label: 'Low', unit: 'money' }, { key: 'high', label: 'High', unit: 'money' }] },
+  cards(r, v, f) {
+    if (r.short <= 0) return [];
+    const c = [{ title: '+' + f.money(r.need - v.monthly) + '/mo', detail: f.money(r.need) + ' a month', set: { monthly: r.need } }];
+    if (r.years) c.push({ title: '+' + (r.years - v.years) + ' yrs', detail: 'until ' + f.yearLabel(r.years), set: { years: r.years } });
+    if (r.lump > 0) c.push({ title: f.money(r.lump) + ' now', detail: 'one-time top-up', set: { saved: v.saved + r.lump } });
+    return c;
+  },
+  cardsTitle: 'Ways to close the gap',
+  method: 'Your savings and each month’s amount grow at the yearly return you pick, compounded monthly, with each month’s amount added at month end. The monthly amount rises by the step-up once a year. The band runs from the low to the high return.',
+  formula: 'Balance(next month) = Balance × (1 + r/12) + Monthly\nToday’s money = Value ÷ (1 + inflation)^years',
+  excludes: ['Tax on gains', 'Fund fees', 'Missed months'],
+  sources: [],
+  followUps: ['What if I add ₹5,000 a month?', 'Show it with a 10% yearly step-up', 'Which funds fit this goal?'],
+  disclaimer: 'An illustration with the returns you choose. Returns can differ; this is not a promise.'
+};
+/* ============================ end of SPEC; engine below ============================ */
+
+(() => {
+'use strict';
+const S = SPEC, $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const locale = S.locale || 'en-IN', cur = S.currency || 'INR';
+const symbol = (() => { try { return (0).toLocaleString(locale, { style: 'currency', currency: cur, maximumFractionDigits: 0 }).replace(/[\d\s.,]/g, ''); } catch { return '₹'; } })();
+const asOf = S.asOf ? new Date(S.asOf + 'T00:00:00') : new Date();
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const trim = (x) => String(x).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+const f = {
+  money(v, full) {
+    if (v == null || !isFinite(v)) return '—';
+    const n = Math.abs(v), sg = v < 0 ? '−' : '';
+    if (full) return sg + symbol + Math.round(n).toLocaleString(locale);
+    if (cur === 'INR') {
+      if (n >= 1e7) return sg + symbol + trim((n / 1e7).toFixed(2)) + 'Cr';
+      if (n >= 1e5) return sg + symbol + trim((n / 1e5).toFixed(n >= 1e6 ? 1 : 2)) + 'L';
+      if (n >= 1e3) return sg + symbol + trim((n / 1e3).toFixed(n >= 1e4 ? 0 : 1)) + 'k';
+      return sg + symbol + Math.round(n);
+    }
+    return sg + new Intl.NumberFormat(locale, { style: 'currency', currency: cur, notation: n >= 1e4 ? 'compact' : 'standard', maximumFractionDigits: n >= 1e4 ? 1 : 0 }).format(n);
+  },
+  pct: (v, d = 1) => (v == null ? '—' : trim(Number(v).toFixed(d)) + '%'),
+  num: (v) => (v == null ? '—' : Number(v).toLocaleString(locale)),
+  yearLabel(y) { const d = new Date(asOf); d.setMonth(d.getMonth() + Math.round(y * 12)); return MON[d.getMonth()] + ' ' + d.getFullYear(); },
+  monthLabel(m) { const d = new Date(asOf); d.setMonth(d.getMonth() + Math.round(m)); return MON[d.getMonth()] + ' ' + d.getFullYear(); }
+};
+const fmt = (v, unit, full) => {
+  if (typeof v === 'string') return v;
+  switch (unit) {
+    case 'money': return f.money(v, full);
+    case 'percent': return f.pct(v);
+    case 'years': return v == null ? '—' : trim(v) + (v === 1 ? ' yr' : ' yrs');
+    case 'months': return v == null ? '—' : trim(v) + ' mo';
+    case 'yearFromNow': return v === 0 ? 'Now' : f.yearLabel(v);
+    case 'monthFromNow': return v === 0 ? 'Now' : f.monthLabel(v);
+    default: return v == null ? '—' : f.num(v);
+  }
+};
+
+/* ---------- state ---------- */
+const state = { v: {}, view: 'chart', pin: null, picks: {}, weights: {}, drag: null, frozen: null };
+S.inputs.forEach((i) => { state.v[i.key] = i.value ?? null; });
+const inputByKey = (k) => S.inputs.find((i) => i.key === k);
+const numeric = (i) => ['money', 'percent', 'years', 'months', 'number'].includes(i.unit);
+const missing = () => S.inputs.filter((i) => i.role === 'personal' && numeric(i) && state.v[i.key] == null && i.required !== false);
+const views = () => (S.views || ['chart', 'table']).filter((x) => x !== 'table' || S.table);
+let R = null;
+const run = () => {
+  if (missing().length) { R = null; return; }
+  try { R = S.compute.call(S, { ...state.v, _picks: state.picks, _weights: state.weights }); }
+  catch (e) { console.error(e); R = null; toast('Couldn’t calculate with these inputs'); }
+};
+const setVal = (k, val, quiet) => {
+  const i = inputByKey(k);
+  if (i && numeric(i) && val != null) { if (i.min != null) val = Math.max(i.min, val); if (i.max != null) val = Math.min(i.max, val); }
+  state.v[k] = val; run(); update(quiet ? k : null);
+};
+let toastT; const toast = (t) => { const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => (el.style.opacity = 0), 1600); };
+
+/* ---------- static shell ---------- */
+const imp = (n) => S.inputs.filter((i) => (i.importance ?? 2) === n);
+const choiceInputs = S.inputs.filter((i) => i.unit === 'choice' && i.key !== S.lever);
+const toggles = S.inputs.filter((i) => i.unit === 'toggle');
+const splits = S.inputs.filter((i) => i.unit === 'split');
+const fields = S.inputs.filter((i) => numeric(i) && i.key !== S.lever);
+$('#app').innerHTML = `
+<header class="top"><div>${S.eyebrow ? `<div class="eyebrow">${esc(S.eyebrow)}</div>` : ''}<h1>${esc(S.title)}</h1></div>
+ <div class="asof">${S.asOf ? 'As of ' + esc(asOf.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</div></header>
+<div class="grid">
+ <section class="panel stack" aria-label="Answer and chart">
+  <div class="hero" id="hero" aria-live="polite"></div>
+  ${splits.map((i) => `<div class="stack" style="gap:6px"><div class="bar"><b style="font-size:13.5px">${esc(i.label)}</b><span class="legend" id="splitlegend-${i.key}"></span></div><div class="split" id="split-${i.key}"></div>${i.presets ? `<div class="chips" id="presets-${i.key}">${i.presets.map((p, n) => `<button type="button" data-preset="${i.key}" data-n="${n}">${esc(p.label)}</button>`).join('')}</div>` : ''}</div>`).join('')}
+  <div class="bar">
+   ${views().length > 1 ? `<div class="seg" role="group" aria-label="View">${views().map((x) => `<button type="button" data-view="${x}">${esc({ chart: 'Chart', table: 'Table', list: 'List' }[x] || x)}</button>`).join('')}</div>` : '<span></span>'}
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    ${toggles.map((i) => `<button type="button" class="switch" role="switch" data-toggle="${i.key}">${esc(i.label)}<span class="t"></span></button>`).join('')}
+    ${S.chart && ['band', 'line'].includes(S.chart.kind) ? '<button type="button" class="btn" id="pin" aria-pressed="false">Pin to compare</button>' : ''}
+   </div>
+  </div>
+  <div id="viewbox"></div>
+  <div class="caption" id="caption"></div>
+  ${choiceInputs.map((i) => `<div class="bar"><span style="font-size:13.5px;font-weight:550;color:var(--ink2)">${esc(i.label)}</span><div class="seg" role="group" aria-label="${esc(i.label)}">${i.options.map((o) => `<button type="button" data-choice="${i.key}" data-val="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div></div>`).join('')}
+  ${S.lever && inputByKey(S.lever) ? `<div class="lever"><label for="lever"><span>${esc(inputByKey(S.lever).label)} <b class="num" id="leverval"></b></span><span class="mk" id="levermk"></span></label><div class="rangewrap"><input type="range" id="lever" min="${inputByKey(S.lever).min}" max="${inputByKey(S.lever).max}" step="${inputByKey(S.lever).step || 1}"><div class="marker" id="marker" hidden></div></div></div>` : ''}
+ </section>
+ <aside class="stack">
+  <section class="panel stack" aria-label="Your inputs"><h2>Your numbers</h2><div class="inputs">${fields.map((i) => `<label class="field" data-field="${i.key}"><span>${esc(i.label)}</span><input inputmode="decimal" data-input="${i.key}" placeholder="Add" aria-label="${esc(i.label)}">${i.role !== 'personal' ? `<i>${esc(i.note || (i.role === 'public' ? 'researched' : 'assumed'))}</i>` : ''}</label>`).join('')}</div></section>
+  <section class="panel stack" id="cardsbox" hidden><h2>${esc(S.cardsTitle || 'Ways to change the result')}</h2><div class="cards" id="cards"></div><div class="caption">Tap one to try it. The previous plan stays on the chart as a dashed line.</div></section>
+  <section class="panel stack">
+   ${S.method || S.formula ? `<details><summary>How this is worked out</summary><div class="prose">${S.method ? `<p style="margin:0">${esc(S.method)}</p>` : ''}${S.formula ? `<div class="formula">${esc(S.formula)}</div>` : ''}${S.excludes?.length ? `<p style="margin:0;color:var(--ink2);font-size:13px">Not included: ${esc(S.excludes.join(' · '))}.</p>` : ''}</div></details>` : ''}
+   ${S.sources?.length ? `<details open><summary>Sources</summary><ul class="sources">${S.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <small>· checked ${esc(s.date)}</small></li>`).join('')}</ul></details>` : ''}
+   ${S.followUps?.length ? `<div class="stack" style="gap:8px"><h2>Ask next</h2><div class="chips">${S.followUps.map((q) => `<button type="button" data-copy="${esc(q)}">${esc(q)}</button>`).join('')}</div><div class="caption">Tap to copy, then paste it in your chat and the canvas updates.</div></div>` : ''}
+  </section>
+ </aside>
+</div>
+<p class="foot">${esc(S.disclaimer || '')}</p>`;
+
+/* ---------- dynamic parts ---------- */
+const colorOf = (g) => ({ low: 'var(--b1)', medium: 'var(--b2)', mid: 'var(--b2)', high: 'var(--b3)' }[g] || 'var(--accent)');
+function update(skipKey) {
+  // hero
+  const miss = missing();
+  if (!R) {
+    $('#hero').innerHTML = miss.length
+      ? `<div class="missing">Add ${miss.length === 1 ? '1 thing' : miss.length + ' things'} to see your answer</div><div class="sub">Missing: ${esc(miss.map((i) => i.label.toLowerCase()).join(' · '))}</div>`
+      : `<div class="missing">Check the inputs</div>`;
+  } else {
+    const h = S.hero ? S.hero.call(S, R, state.v, f) : {};
+    $('#hero').innerHTML = `<div class="big num">${esc(h.big || '')}</div><div class="sub">${esc(h.sub || '')}${h.verdict ? ` · <span class="tone-${h.tone || 'neutral'}">${esc(h.verdict)}</span>` : ''}</div>`;
+  }
+  // toggles, choices, views
+  document.querySelectorAll('[data-toggle]').forEach((b) => b.setAttribute('aria-checked', String(!!state.v[b.dataset.toggle])));
+  document.querySelectorAll('[data-choice]').forEach((b) => b.setAttribute('aria-pressed', String(String(state.v[b.dataset.choice]) === b.dataset.val)));
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(state.view === b.dataset.view)));
+  // fields
+  document.querySelectorAll('[data-input]').forEach((el) => {
+    const k = el.dataset.input, i = inputByKey(k), val = state.v[k];
+    el.closest('.field').classList.toggle('blank', val == null && i.role === 'personal');
+    if (document.activeElement !== el && k !== skipKey) el.value = val == null ? '' : (i.unit === 'money' ? symbol + Math.round(val).toLocaleString(locale) : i.unit === 'percent' ? trim(val) + '%' : i.unit === 'years' ? trim(val) + (val === 1 ? ' yr' : ' yrs') : i.unit === 'months' ? trim(val) + ' mo' : String(val));
+  });
+  // lever
+  const L = $('#lever');
+  if (L) {
+    const i = inputByKey(S.lever), val = state.v[S.lever];
+    if (document.activeElement !== L) L.value = val ?? i.min;
+    const p = ((val ?? i.min) - i.min) / (i.max - i.min) * 100;
+    L.style.setProperty('--p', Math.max(0, Math.min(100, p)) + '%');
+    L.setAttribute('aria-valuetext', val == null ? 'Not set' : fmt(val, i.unit, true));
+    $('#leverval').textContent = val == null ? 'Add' : fmt(val, i.unit, true);
+    const mk = R && S.marker ? S.marker.call(S, R, state.v, f) : null, M = $('#marker');
+    if (mk && mk.value >= i.min && mk.value <= i.max) { M.hidden = false; M.style.left = ((mk.value - i.min) / (i.max - i.min) * 100) + '%'; $('#levermk').textContent = mk.label; }
+    else { M.hidden = true; $('#levermk').textContent = mk ? mk.label : ''; }
+  }
+  // splits
+  splits.forEach((i) => drawSplit(i));
+  // cards
+  const cards = R && S.cards ? S.cards.call(S, R, state.v, f) : [];
+  $('#cardsbox').hidden = !cards.length;
+  $('#cards').innerHTML = cards.map((c, n) => `<button type="button" data-card="${n}"><b class="num">${esc(c.title)}</b><small>${esc(c.detail || '')}</small></button>`).join('');
+  $('#cards').onclick = (e) => { const b = e.target.closest('[data-card]'); if (!b) return; const c = cards[+b.dataset.card]; pinNow('Before'); Object.entries(c.set).forEach(([k, val]) => { state.v[k] = val; }); run(); update(); toast('Applied: ' + c.title); };
+  const pinBtn = $('#pin'); if (pinBtn) { pinBtn.setAttribute('aria-pressed', String(!!state.pin)); pinBtn.textContent = state.pin ? 'Clear ' + state.pin.label.toLowerCase() : 'Pin to compare'; }
+  drawView();
+}
+
+/* ---------- views ---------- */
+function drawView() {
+  const box = $('#viewbox');
+  if (!R) { box.innerHTML = `<div class="chartbox" style="display:grid;place-items:center;color:var(--ink2);font-size:14px">Your result appears here</div>`; $('#caption').textContent = ''; return; }
+  if (state.view === 'table') return drawTable(box);
+  if (state.view === 'list') return drawList(box);
+  const k = S.chart?.kind || 'metric';
+  if (k === 'metric') { box.innerHTML = ''; $('#caption').textContent = ''; return; }
+  if (!box.querySelector('#svg')) box.innerHTML = '<div class="chartbox" id="cb"><svg id="svg" role="img"></svg><div class="tip" id="tip"></div></div>';
+  ({ band: drawSeries, line: drawSeries, bars: drawBars, compare: drawCompare, progress: drawProgress, scatter: drawScatter }[k] || drawSeries)();
+}
+const size = () => { const r = $('#svg').getBoundingClientRect(); return { W: Math.max(260, r.width), H: Math.max(200, r.height) }; };
+const niceMax = (m) => { if (m <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(m))); return Math.ceil(m / p * 2) / 2 * p; };
+
+function drawSeries() {
+  const C = S.chart, svg = $('#svg'), { W, H } = size(), pad = { l: 56, r: 14, t: 14, b: 30 };
+  const data = R.series || [], xs = data.map((d) => d[C.x]);
+  const lastX = xs[xs.length - 1] ?? 1;
+  const refVal = C.reference ? (C.reference.input ? state.v[C.reference.input] : R[C.reference.key]) : null;
+  const pinData = state.pin?.series || [];
+  const domX = state.frozen?.x ?? (C.xHandle ? Math.max(lastX + Math.max(2, Math.ceil(lastX * 0.35)), (pinData.at(-1)?.[C.x] ?? 0)) : Math.max(lastX, pinData.at(-1)?.[C.x] ?? 0));
+  const keys = [C.low, C.high, ...(C.lines || []).map((l) => l.key)].filter(Boolean);
+  const maxY = state.frozen?.y ?? niceMax(Math.max(refVal || 0, ...data.flatMap((d) => keys.map((k) => d[k] || 0)), ...pinData.flatMap((d) => [d[C.high] || d[keys[0]] || 0])) * 1.08);
+  const X = (x) => pad.l + x / (domX || 1) * (W - pad.l - pad.r), Y = (y) => pad.t + (1 - y / maxY) * (H - pad.t - pad.b);
+  const path = (k, arr = data) => arr.map((d, n) => (n ? 'L' : 'M') + X(d[C.x]).toFixed(1) + ',' + Y(d[k]).toFixed(1)).join('');
+  let g = '';
+  for (let n = 0; n <= 4; n++) { const v = maxY * n / 4, y = Y(v); g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" font-size="11.5" fill="var(--ink2)">${esc(fmt(v, C.unit))}</text>`; }
+  const maxT = Math.max(2, Math.floor((W - pad.l - pad.r) / 84)), step = Math.max(1, Math.ceil(domX / maxT));
+  for (let x = 0; x <= domX + 1e-9; x += step) { if (C.xHandle && x !== 0 && Math.abs(X(x) - X(lastX)) < 70) continue; const px = X(x); g += `<text x="${px}" y="${H - 8}" text-anchor="${x === 0 ? 'start' : px > W - pad.r - 36 ? 'end' : 'middle'}" font-size="11.5" fill="var(--ink2)">${esc(fmt(x, C.xFormat))}</text>`; }
+  if (C.xHandle) { const px = X(lastX); g += `<text x="${Math.min(px, W - pad.r - 30)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">${esc(fmt(lastX, C.xFormat))}</text>`; }
+  if (state.pin && pinData.length) { const pk = C.low && C.high ? [C.low, C.high] : [keys[0]]; pk.forEach((k) => { g += `<path d="${path(k, pinData)}" fill="none" stroke="var(--ink3)" stroke-width="1.5" stroke-dasharray="4 4"/>`; }); }
+  if (C.low && C.high) g += `<path d="${path(C.low)}L${data.slice().reverse().map((d) => X(d[C.x]).toFixed(1) + ',' + Y(d[C.high]).toFixed(1)).join('L')}Z" fill="var(--accent)" fill-opacity=".14"/><path d="${path(C.low)}" fill="none" stroke="var(--accent)" stroke-width="2.2"/><path d="${path(C.high)}" fill="none" stroke="var(--accent)" stroke-width="2.2"/>`;
+  (C.lines || []).forEach((l, n) => { g += `<path d="${path(l.key)}" fill="none" stroke="${l.color || (n ? 'var(--b2)' : 'var(--ink2)')}" stroke-width="${l.dash ? 1.5 : 2.2}" ${l.dash ? 'stroke-dasharray="3 4"' : ''}/>`; });
+  if (refVal != null) { const y = Y(refVal), lbl = (C.reference.label || '') + ' ' + fmt(refVal, C.unit), w = lbl.length * 7 + (C.reference.input ? 26 : 14); g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-dasharray="5 4"/><g ${C.reference.input ? 'style="cursor:ns-resize"' : ''}><rect x="${W - pad.r - w}" y="${y - 12}" width="${w}" height="24" rx="12" fill="var(--ink)"/><text x="${W - pad.r - w / 2}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="650" fill="var(--bg)">${C.reference.input ? '↕ ' : ''}${esc(lbl)}</text></g>`; }
+  if (C.xHandle) { const x = X(lastX); g += `<line x1="${x}" x2="${x}" y1="${pad.t}" y2="${H - pad.b}" stroke="var(--accent)" stroke-dasharray="2 3"/><circle cx="${x}" cy="${H - pad.b}" r="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2" style="cursor:ew-resize"/><path d="M${x - 4},${H - pad.b} h8 M${x - 2},${H - pad.b - 2} l-2,2 l2,2 M${x + 2},${H - pad.b - 2} l2,2 l-2,2" stroke="var(--accent)" stroke-width="1.5" fill="none" stroke-linecap="round"/>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+  svg.setAttribute('aria-label', (S.chartLabel ? S.chartLabel : 'Chart') + '. ' + (C.reference?.input ? 'Drag the ' + (C.reference.label || 'reference') + ' line to change it. ' : '') + (C.xHandle ? 'Drag the end marker to change the horizon.' : ''));
+  const bits = []; if (C.reference?.input) bits.push('drag the ' + (C.reference.label || 'line').toLowerCase()); if (C.xHandle) bits.push('drag the end date'); bits.push('slide along the chart to see any point');
+  $('#caption').textContent = (state.pin ? 'Dashed: ' + state.pin.label.toLowerCase() + '. ' : '') + bits.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.';
+  const geo = { X, Y, domX, maxY, pad, W, H, lastX, refVal };
+  const tip = $('#tip'), cb = $('#cb');
+  const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  cb.onpointerdown = (e) => {
+    const p = pt(e); let d = 'scrub';
+    if (C.xHandle && Math.abs(p.x - X(lastX)) < 18 && p.y > H - pad.b - 26) d = 'x';
+    else if (C.reference?.input && refVal != null && Math.abs(p.y - Y(refVal)) < 14) d = 'ref';
+    state.drag = d; state.frozen = { x: domX, y: maxY }; cb.setPointerCapture(e.pointerId); cb.onpointermove(e);
+  };
+  cb.onpointermove = (e) => {
+    const p = pt(e);
+    if (state.drag === 'ref') { const i = inputByKey(C.reference.input), raw = (1 - (p.y - pad.t) / (H - pad.t - pad.b)) * maxY, st = i.step || 1; setVal(i.key, Math.round(raw / st) * st); return; }
+    if (state.drag === 'x') { const i = inputByKey(C.xHandle.input), raw = (p.x - pad.l) / (W - pad.l - pad.r) * domX; setVal(i.key, Math.max(i.min ?? 1, Math.round(raw / (i.step || 1)) * (i.step || 1))); return; }
+    if (state.drag === 'scrub' || e.pointerType === 'mouse') {
+      const x = (p.x - pad.l) / (W - pad.l - pad.r) * domX; let best = data[0];
+      data.forEach((d) => { if (Math.abs(d[C.x] - x) < Math.abs(best[C.x] - x)) best = d; });
+      if (!best || x > lastX + 0.5) { tip.style.display = 'none'; return; }
+      const rows = []; if (C.low && C.high) rows.push(`${esc(fmt(best[C.low], C.unit))} – ${esc(fmt(best[C.high], C.unit))}`);
+      (C.lines || []).forEach((l) => rows.push(`<span style="color:var(--ink2)">${esc(l.label)}</span> ${esc(fmt(best[l.key], C.unit))}`));
+      tip.innerHTML = `<b>${esc(fmt(best[C.x], C.xFormat))}</b><br>${rows.join('<br>')}`; tip.style.display = 'block';
+      const r = svg.getBoundingClientRect(), px = X(best[C.x]) / W * r.width, tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, px + 12), r.width - tw) + 'px'; tip.style.top = '6px';
+      if (!svg.querySelector('#scrub')) svg.insertAdjacentHTML('beforeend', '<line id="scrub" stroke="var(--ink)" stroke-width="1"/>');
+      const sl = svg.querySelector('#scrub'); sl.setAttribute('x1', X(best[C.x])); sl.setAttribute('x2', X(best[C.x])); sl.setAttribute('y1', pad.t); sl.setAttribute('y2', H - pad.b);
+    }
+  };
+  cb.onpointerup = cb.onpointercancel = () => { const was = state.drag; state.drag = null; state.frozen = null; if (was && was !== 'scrub') update(); else { tip.style.display = 'none'; svg.querySelector('#scrub')?.remove(); } };
+  cb.onpointerleave = () => { if (!state.drag) { tip.style.display = 'none'; svg.querySelector('#scrub')?.remove(); } };
+  return geo;
+}
+
+function drawBars() {
+  const C = S.chart, svg = $('#svg'), { W, H } = size(), pad = { l: 56, r: 10, t: 12, b: 34 };
+  const data = R.bars || R.series || [], ks = C.bars || [{ key: C.y, label: C.yLabel }];
+  const totals = data.map((d) => (C.stack ? ks.reduce((a, k) => a + (d[k.key] || 0), 0) : Math.max(...ks.map((k) => d[k.key] || 0))));
+  const maxY = niceMax(Math.max(...totals, 0) * 1.08), bw = (W - pad.l - pad.r) / Math.max(1, data.length);
+  const Y = (y) => pad.t + (1 - y / maxY) * (H - pad.t - pad.b); let g = '';
+  for (let n = 0; n <= 4; n++) { const v = maxY * n / 4; g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11.5" fill="var(--ink2)">${esc(fmt(v, C.unit))}</text>`; }
+  data.forEach((d, n) => {
+    const x0 = pad.l + n * bw + bw * 0.18, w = bw * 0.64; let base = 0;
+    ks.forEach((k, j) => { const v = d[k.key] || 0, wj = C.stack ? w : w / ks.length, xj = C.stack ? x0 : x0 + j * wj, y0 = C.stack ? base : 0; g += `<rect x="${xj}" y="${Y(y0 + v)}" width="${Math.max(2, wj - 2)}" height="${Math.max(0, Y(y0) - Y(y0 + v))}" rx="3" fill="${k.color || ['var(--accent)', 'var(--b2)', 'var(--b1)', 'var(--b3)'][j % 4]}" ${C.stack && j ? 'fill-opacity=".45"' : ''}><title>${esc((d.label ?? fmt(d[C.x], C.xFormat)) + ' · ' + k.label + ': ' + fmt(v, C.unit, true))}</title></rect>`; if (C.stack) base += v; });
+    if (data.length <= 14 || n % Math.ceil(data.length / 10) === 0) g += `<text x="${x0 + w / 2}" y="${H - 12}" text-anchor="middle" font-size="11.5" fill="var(--ink2)">${esc(d.label ?? fmt(d[C.x], C.xFormat))}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g; svg.setAttribute('aria-label', S.chartLabel || 'Bar chart');
+  $('#caption').innerHTML = ks.length > 1 ? `<span class="legend">${ks.map((k, j) => `<span><i style="background:${k.color || ['var(--accent)', 'var(--b2)', 'var(--b1)', 'var(--b3)'][j % 4]}"></i>${esc(k.label)}</span>`).join('')}</span>` : esc(C.caption || '');
+}
+
+function drawCompare() {
+  const C = S.chart, svg = $('#svg'), { W } = size(), rows = R.compare || [], rh = 56, H = rows.length * rh + 10, pad = { l: 8, r: 10 };
+  const max = niceMax(Math.max(...rows.map((r) => Math.abs(r.value || 0)), 1)), best = C.better === 'lower' ? Math.min(...rows.map((r) => r.value)) : Math.max(...rows.map((r) => r.value));
+  $('#cb').style.height = H + 'px'; let g = '';
+  rows.forEach((r, n) => { const y = n * rh + 6, w = Math.abs(r.value) / max * (W - pad.l - pad.r - 120), win = r.value === best && rows.length > 1;
+    g += `<text x="${pad.l}" y="${y + 14}" font-size="13" font-weight="600" fill="var(--ink)">${esc(r.label)}${win ? ' ✓' : ''}</text><rect x="${pad.l}" y="${y + 22}" width="${Math.max(3, w)}" height="18" rx="5" fill="${win ? 'var(--accent)' : 'var(--line2)'}"/><text x="${pad.l + Math.max(3, w) + 8}" y="${y + 36}" font-size="13" font-weight="650" fill="var(--ink)" class="num">${esc(fmt(r.value, C.unit, true))}</text>${r.note ? `<text x="${W - pad.r}" y="${y + 14}" text-anchor="end" font-size="12" fill="var(--ink2)">${esc(r.note)}</text>` : ''}`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g; svg.setAttribute('aria-label', S.chartLabel || 'Comparison');
+  $('#caption').textContent = C.caption || (C.better === 'lower' ? 'Lower is better. ✓ marks the lower-cost option.' : '✓ marks the higher value.');
+}
+
+function drawProgress() {
+  const C = S.chart, svg = $('#svg'), { W } = size(), p = R.progress || {}, H = 96, frac = Math.max(0, Math.min(1, p.value / (p.target || 1))), x1 = 8, x2 = W - 8;
+  $('#cb').style.height = H + 'px';
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<rect x="${x1}" y="34" width="${x2 - x1}" height="20" rx="10" fill="var(--track)"/><rect x="${x1}" y="34" width="${Math.max(4, (x2 - x1) * frac)}" height="20" rx="10" fill="${frac >= 1 ? 'var(--good)' : 'var(--accent)'}"/><text x="${x1}" y="24" font-size="13" font-weight="600" fill="var(--ink)">${esc(p.label || '')} ${esc(fmt(p.value, C.unit, true))}</text><text x="${x2}" y="24" text-anchor="end" font-size="13" fill="var(--ink2)">${esc(p.targetLabel || 'Target')} ${esc(fmt(p.target, C.unit, true))}</text><text x="${x1}" y="76" font-size="12.5" fill="var(--ink2)">${esc(Math.round(frac * 100) + '% of target')}</text>`;
+  svg.setAttribute('aria-label', (p.label || 'Progress') + ' ' + Math.round(frac * 100) + '% of target'); $('#caption').textContent = C.caption || '';
+}
+
+function drawScatter() {
+  const C = S.chart, svg = $('#svg'), { W, H } = size(), pad = { l: 52, r: 14, t: 12, b: 34 }, items = R.items || [];
+  const xv = items.map((i) => i.x), yv = items.map((i) => i.y);
+  const nice = (lo, hi, n) => { const raw = (hi - lo) / n || 1, m = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((k) => k * m).find((k) => k >= raw); return { lo: Math.floor(lo / st) * st, hi: Math.ceil(hi / st) * st, st }; };
+  const xr = Math.max(...xv) - Math.min(...xv) || 1, yr = Math.max(...yv) - Math.min(...yv) || 1;
+  const nx = nice(Math.min(...xv) - xr * 0.06, Math.max(...xv) + xr * 0.06, W < 500 ? 3 : 5), ny = nice(Math.min(...yv) - yr * 0.08, Math.max(...yv) + yr * 0.08, 4);
+  const X = (x) => pad.l + (x - nx.lo) / (nx.hi - nx.lo) * (W - pad.l - pad.r), Y = (y) => pad.t + (1 - (y - ny.lo) / (ny.hi - ny.lo)) * (H - pad.t - pad.b);
+  const maxS = Math.max(1, ...items.map((i) => i.size || 0)), maxR = Math.max(6, Math.min(15, (W - pad.l - pad.r) / 30)); let g = '';
+  for (let y = ny.lo; y <= ny.hi + ny.st / 2; y += ny.st) g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${pad.l - 8}" y="${Y(y) + 4}" text-anchor="end" font-size="11.5" fill="var(--ink2)">${esc(fmt(+y.toFixed(6), C.yUnit))}</text>`;
+  for (let x = nx.lo; x <= nx.hi + nx.st / 2; x += nx.st) g += `<text x="${X(x)}" y="${H - 14}" text-anchor="${x === nx.lo ? 'start' : 'middle'}" font-size="11.5" fill="var(--ink2)">${esc(fmt(+x.toFixed(6), C.xUnit))}</text>`;
+  g += `<text x="${W - pad.r}" y="${H - 1}" text-anchor="end" font-size="11.5" fill="var(--ink2)">${esc(C.xLabel || '')} →</text><text x="${pad.l + 4}" y="${pad.t + 10}" font-size="11.5" fill="var(--ink2)">↑ ${esc(C.yLabel || '')}</text>`;
+  const sorted = items.slice().sort((a, b) => (a.picked ? 1 : 0) - (b.picked ? 1 : 0)), labels = [];
+  sorted.forEach((i) => { const r = i.picked ? 6 + maxR * Math.sqrt((i.size || 0) / maxS) : 5, cx = X(i.x), cy = Y(i.y), c = colorOf(i.group);
+    g += `<g data-item="${esc(i.id)}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="${Math.max(r, 12)}" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${i.picked ? c : 'var(--card)'}" fill-opacity="${i.picked ? .88 : 1}" stroke="${i.picked ? 'var(--card)' : c}" stroke-width="${i.picked ? 2 : 1.6}"/><title>${esc(i.label + (i.tip ? ' · ' + i.tip : '') + (i.picked ? ' · tap to remove' : ' · tap to add'))}</title></g>`;
+    if (i.picked) labels.push({ cx, cy, r, t: i.label, s: i.sizeLabel || '' }); });
+  const boxes = labels.map((l) => [l.cx - l.r, l.cy - l.r, l.cx + l.r, l.cy + l.r]);
+  labels.forEach((l) => { const w = Math.max(l.t.length * 7.2, l.s.length * 6.4) + 4, h = 26; for (const [x0, y0, an] of [[l.cx + l.r + 4, l.cy - h / 2, 'start'], [l.cx - l.r - 4 - w, l.cy - h / 2, 'end'], [l.cx - w / 2, l.cy - l.r - h - 2, 'middle'], [l.cx - w / 2, l.cy + l.r + 2, 'middle']]) { const b = [x0, y0, x0 + w, y0 + h]; if (b[0] < pad.l || b[2] > W - pad.r || b[1] < pad.t || b[3] > H - pad.b || boxes.some((o) => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]))) continue; boxes.push(b); const tx = an === 'start' ? x0 : an === 'end' ? x0 + w : x0 + w / 2; g += `<text x="${tx}" y="${y0 + 11}" text-anchor="${an}" font-size="12.5" font-weight="700" fill="var(--ink)" pointer-events="none">${esc(l.t)}</text><text x="${tx}" y="${y0 + 24}" text-anchor="${an}" font-size="11" fill="var(--ink2)" pointer-events="none">${esc(l.s)}</text>`; break; } });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g; svg.setAttribute('aria-label', S.chartLabel || 'Scatter chart of options');
+  svg.onclick = (e) => { const el = e.target.closest('[data-item]'); if (!el) return; const it = items.find((i) => String(i.id) === el.dataset.item); state.picks[it.id] = !it.picked; run(); update(); toast((it.picked ? 'Removed ' : 'Added ') + it.label); };
+  $('#cb').onpointerdown = $('#cb').onpointermove = null;
+  $('#caption').innerHTML = (C.legend ? `<span class="legend">${C.legend.map((l) => `<span><i style="background:${colorOf(l.group)}"></i>${esc(l.label)}</span>`).join('')}</span> ` : '') + esc(C.caption || 'Filled = picked, sized by amount. Tap a bubble to add or remove it.');
+}
+
+function drawTable(box) {
+  const T = S.table, rows = T.from === 'items' ? (R.items || []) : (R[T.from] || R.series || []);
+  box.innerHTML = `<div class="tablebox"><table><thead><tr>${T.columns.map((c) => `<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${T.columns.map((c) => `<td class="num">${esc(fmt(r[c.key], c.unit, c.unit === 'money'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('#caption').textContent = T.caption || '';
+}
+
+function drawList(box) {
+  const items = (R.items || []).slice().sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  box.innerHTML = `<div class="list">${items.map((i, n) => `<div class="row"><span class="rk ${i.picked ? 'on' : ''}">${n + 1}</span><span class="nm"><b>${esc(i.label)}</b> ${i.group ? `<span class="pill" style="color:${colorOf(i.group)}">${esc(i.groupLabel || i.group)}</span>` : ''}<small>${esc(i.why || '')}</small>${i.sources?.length ? `<small>${i.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc(s.title || 'source')}</a> ${esc(s.date || '')}`).join(' · ')}</small>` : ''}</span><span class="amt">${i.picked && i.amount != null ? `<b class="num">${esc(f.money(i.amount, true))}</b>` : ''}<small>${i.picked && S.weights !== false ? `<button type="button" data-w="${esc(i.id)}" aria-label="Change weight of ${esc(i.label)}">${state.weights[i.id] || i.weight || 1}×</button> ` : ''}<button type="button" data-p="${esc(i.id)}">${i.picked ? 'Remove' : 'Add'}</button></small></span></div>`).join('')}</div>`;
+  box.onclick = (e) => { const p = e.target.closest('[data-p]'), w = e.target.closest('[data-w]'); if (p) { const it = items.find((i) => String(i.id) === p.dataset.p); state.picks[it.id] = !it.picked; } else if (w) { const id = w.dataset.w, it = items.find((i) => String(i.id) === id); state.weights[id] = ((state.weights[id] || it.weight || 1) % 3) + 1; } else return; run(); update(); };
+  $('#caption').textContent = S.listCaption || 'Ranked by the rules in “How this is worked out”.';
+}
+
+function drawSplit(i) {
+  const el = $('#split-' + i.key), val = state.v[i.key] || [50, 35, 15], names = i.labels || ['Low', 'Medium', 'High'], groups = ['low', 'medium', 'high'], b0 = val[0], b1 = val[0] + val[1];
+  el.innerHTML = val.map((p, n) => `<div class="s" style="width:${p}%;background:${colorOf(groups[n])}">${p >= 24 ? esc(names[n] + ' ' + p + '%') : p >= 6 ? p + '%' : ''}</div>`).join('') +
+    `<button type="button" class="h" data-h="0" style="left:${b0}%" role="slider" aria-label="Boundary between ${names[0]} and ${names[1]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b0}"></button><button type="button" class="h" data-h="1" style="left:${b1}%" role="slider" aria-label="Boundary between ${names[1]} and ${names[2]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b1}"></button>`;
+  $('#splitlegend-' + i.key).innerHTML = R && R.splitAmounts ? names.map((n, j) => `<span><i style="background:${colorOf(groups[j])}"></i>${esc(n)} <b class="num">${esc(f.money(R.splitAmounts[j]))}</b></span>`).join('') : '';
+  const set = (h, pos) => { let a = val[0], b = val[0] + val[1]; pos = Math.round(Math.max(0, Math.min(100, pos))); if (h === '0') a = Math.min(pos, b); else b = Math.max(pos, a); state.v[i.key] = [a, b - a, 100 - b]; run(); update(); };
+  el.onpointerdown = (e) => { const h = e.target.closest('.h'); if (!h) return; el.setPointerCapture(e.pointerId); el.dataset.drag = h.dataset.h; };
+  el.onpointermove = (e) => { if (!el.dataset.drag) return; const r = el.getBoundingClientRect(); set(el.dataset.drag, (e.clientX - r.left) / r.width * 100); };
+  el.onpointerup = el.onpointercancel = () => { delete el.dataset.drag; };
+  el.onkeydown = (e) => { const h = e.target.closest('.h'); if (!h) return; const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); const cur = h.dataset.h === '0' ? val[0] : val[0] + val[1]; set(h.dataset.h, cur + d * (e.shiftKey ? 5 : 1)); el.querySelector(`.h[data-h="${h.dataset.h}"]`).focus(); };
+}
+
+function pinNow(label) { if (!R || !R.series) return; state.pin = { label, series: R.series.map((d) => ({ ...d })) }; }
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const tg = t.closest('[data-toggle]'); if (tg) { setVal(tg.dataset.toggle, !state.v[tg.dataset.toggle]); return; }
+  const ch = t.closest('[data-choice]'); if (ch) { const i = inputByKey(ch.dataset.choice), o = i.options.find((x) => String(x.value) === ch.dataset.val); setVal(i.key, o.value); return; }
+  const vw = t.closest('[data-view]'); if (vw) { state.view = vw.dataset.view; update(); return; }
+  const pr = t.closest('[data-preset]'); if (pr) { const i = inputByKey(pr.dataset.preset); setVal(i.key, i.presets[+pr.dataset.n].value.slice()); return; }
+  if (t.closest('#pin')) { if (state.pin) state.pin = null; else pinNow('Pinned plan'); update(); return; }
+  const cp = t.closest('[data-copy]'); if (cp) { (navigator.clipboard?.writeText(cp.dataset.copy) || Promise.reject()).then(() => toast('Copied. Paste it in your chat'), () => toast(cp.dataset.copy)); }
+});
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset?.input; if (!k) return;
+  const raw = e.target.value.replace(/[^\d.\-]/g, '');
+  setVal(k, raw === '' ? null : Number(raw));
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.input) e.target.blur(); });
+const L = $('#lever'); if (L) L.addEventListener('input', () => setVal(S.lever, Number(L.value), true));
+new ResizeObserver(() => { if (!state.drag) drawView(); }).observe($('#viewbox'));
+state.view = views()[0] || 'chart';
+run(); update();
+})();
+</script>
+</body>
+</html>

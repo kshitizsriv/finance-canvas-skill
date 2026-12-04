@@ -1,3 +1,5 @@
 .DS_Store
 *-workspace/
 finance-canvas-*.html
+.prompts/
+/dist/

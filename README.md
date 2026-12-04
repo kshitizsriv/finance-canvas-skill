@@ -11,30 +11,71 @@ The skill asks for the few details it needs, such as income, savings and risk co
 
 ## Install
 
-**Claude Code**
+### Claude Code
+
 ```bash
-git clone https://github.com/kshitizsriv/finance-canvas-skill.git
-cp -r finance-canvas-skill/finance-canvas ~/.claude/skills/
+npx skills add kshitizsriv/finance-canvas-skill
 ```
 
-**Claude.ai / Claude desktop:** zip the `finance-canvas` folder and upload it under *Settings → Capabilities → Skills*.
+Or clone the repo and copy the skill from inside it.
 
-**Codex and other agents** that read `SKILL.md` skills: copy the `finance-canvas` folder into the agent's skills directory (for Codex, `~/.codex/skills/`). If an agent has no skills support, point it at `finance-canvas/SKILL.md` in your prompt.
+```bash
+git clone https://github.com/kshitizsriv/finance-canvas-skill.git
+cd finance-canvas-skill
+mkdir -p ~/.claude/skills/
+cp -r skills/finance-canvas ~/.claude/skills/
+```
+
+### Claude.ai and Claude desktop
+
+From the repo root, zip the skill folder with `(cd skills && zip -r ../finance-canvas.zip finance-canvas -x '*/.DS_Store')`. Enable code execution under **Settings → Capabilities** if needed. Upload the ZIP under **Customize → Skills → + → Create skill → Upload a skill**. On versions with a Skills section in Settings, use **Settings → Capabilities → Skills**.
+
+### ChatGPT
+
+Release coming soon. Download `finance-canvas-chatgpt.zip` from the [latest GitHub release](https://github.com/kshitizsriv/finance-canvas-skill/releases/latest) when it’s available. In ChatGPT on the web, go to **Plugins → New Plugin → Upload** if that option is available. Workspace admins can also use **Admin console → Plugins → Add → Upload plugin**.
+
+To build the ZIP from a checkout, run `bash scripts/package.sh`. Find it in `dist/`.
+
+### Codex
+
+From the repo root, copy the skill into `~/.agents/skills/`.
+
+```bash
+mkdir -p ~/.agents/skills/
+cp -r skills/finance-canvas ~/.agents/skills/
+```
+
+If your version uses `~/.codex/skills/`, copy it there instead. Restart Codex after copying.
+
+For other agents, copy the skill into the agent’s skills directory or point your prompt at `skills/finance-canvas/SKILL.md`.
 
 ## Use
 
-Just ask a money question. In Claude apps, you get an artifact. In coding agents, you get `finance-canvas-<topic>.html`, which opens in your browser. Ask follow-ups ("what if I add a ₹2L bonus each year?") and the same canvas updates.
+Just ask a money question. In Claude apps, you get an artifact. In ChatGPT, you get a downloadable HTML file when file tools are available. In coding agents, you get `finance-canvas-<topic>.html`, which opens in your browser. Ask follow-ups ("what if I add a ₹2L bonus each year?") and the same canvas updates.
+
+## Optional: use your statements
+
+For questions where real numbers help, like spending, card choice, portfolio reviews, loan prepayment, tax or insurance renewal, the skill can offer to read recent statements. It tells you which statements, senders and dates it would search. You get to check the totals before it builds the offline canvas. Account numbers, card numbers and raw transactions stay out of the canvas. You can also type in your numbers or leave blanks to fill later.
+
+Your email is read only through a connector you turn on, and only after you say yes.
 
 ## What's inside
 
-```
-finance-canvas/
-├── SKILL.md                    # the workflow the agent follows
-├── assets/template.html        # the canvas engine: charts, sliders, mobile, dark mode
-└── references/
-    ├── intake.md               # what to ask for each kind of question
-    ├── panel-spec.md           # how a canvas is described, plus examples
-    └── recommendations.md      # researching and scoring picks
+```text
+.codex-plugin/plugin.json             # ChatGPT / Codex plugin manifest
+scripts/
+└── package.sh                       # builds the ChatGPT ZIP
+skills/
+└── finance-canvas/
+    ├── SKILL.md                      # the workflow the agent follows
+    ├── assets/
+    │   ├── plugin-icon.svg           # plugin listing and composer icon
+    │   └── template.html             # the canvas engine
+    └── references/
+        ├── email-statements.md       # how to read statements with permission
+        ├── intake.md                 # what to ask for each kind of question
+        ├── panel-spec.md             # how a canvas is described, plus examples
+        └── recommendations.md        # researching and scoring picks
 ```
 
 ## Privacy

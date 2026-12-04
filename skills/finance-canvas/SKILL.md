@@ -1,13 +1,14 @@
 ---
 name: finance-canvas
-description: Turns any personal-finance question into an interactive, single-file money canvas. The canvas has the answer up top, a chart the user can drag, sliders and toggles for the assumptions, the inputs, sources and next questions. Before building, it asks for the few personal details it needs: income, savings, goals, loans, risk comfort. It researches current rates, rules, prices and products when they matter. India-first (₹, lakh/crore, Indian tax and products), and it adapts to any country. Use this skill whenever someone asks a money question they would want to explore rather than just read about. Examples include savings goals, SIPs and investing, retirement, loans and EMIs, prepay vs invest, tax regime choices, emergency funds, credit cards, insurance cover, FDs, budgeting, or "which stock, fund or card should I pick". Use it even if they never say "chart", "artifact" or "calculator".
+description: >-
+  Turns any personal-finance question into an interactive, single-file money canvas. The canvas has the answer up top, a chart the user can drag, sliders and toggles for the assumptions, the inputs, sources and next questions. Before building, it asks for the few personal details it needs: income, savings, goals, loans, risk comfort. It can read your bank and card statements from email if you connect it and say yes. It researches current rates, rules, prices and products when they matter. India-first (₹, lakh/crore, Indian tax and products), and it adapts to any country. Use this skill whenever someone asks a money question they would want to explore rather than just read about. Examples include savings goals, SIPs and investing, retirement, loans and EMIs, prepay vs invest, tax regime choices, emergency funds, credit cards, insurance cover, FDs, budgeting, or "which stock, fund or card should I pick". Use it even if they never say "chart", "artifact" or "calculator".
 ---
 
 # Finance Canvas
 
 Turn a money question into a **canvas**: one self-contained HTML page where the answer is shown and can be worked with. The user drags the goal, slides the monthly amount, flips assumptions and sees the result change at once. The chat stays for follow-ups, and each follow-up updates the same canvas.
 
-The canvas carries the work. Your chat reply is two or three lines plus the canvas.
+The canvas carries the work. When you deliver it, keep your chat reply to two or three lines plus the canvas.
 
 ## Workflow
 
@@ -29,7 +30,13 @@ Read `references/intake.md` for which details matter for which kind of question.
 - Never invent a personal amount such as income, savings or a loan balance. You may assume public or market values (inflation, typical returns) if you label them as assumptions.
 - Don't ask for identifiers. A canvas never needs PAN, account numbers, card numbers or passwords, and leaving them out keeps the file safe to share.
 
-### 3. Research what changes the answer
+### 3. Offer to read statements (optional)
+
+Offer only when real numbers would clearly help, such as for budgeting, card choice, portfolio review, loan prepayment, tax or insurance renewal. For pure “what if” maths, skip this step.
+
+Read [references/email-statements.md](references/email-statements.md) before offering. Use the host’s mail tools and wait for a yes before searching. If access is missing or the user skips it, carry on. Show what you found so the user can correct it before you build.
+
+### 4. Research what changes the answer
 
 If you have a web search or fetch tool, look up the public facts the answer depends on. Rates, tax slabs and limits, prices, product fees and features change, and an outdated number makes the whole canvas wrong.
 
@@ -38,7 +45,7 @@ If you have a web search or fetch tool, look up the public facts the answer depe
 - With no search tool, use what you know, label those values "approximate, from general knowledge as of <date>", and add a line on what to verify.
 - For recommendations, read `references/recommendations.md` first.
 
-### 4. Choose the parameters and the chart
+### 5. Choose the parameters and the chart
 
 You choose the inputs, outputs and chart that fit this user's use case. Read `references/panel-spec.md` for the spec format, the chart-choice rules and examples. In short:
 
@@ -49,7 +56,7 @@ You choose the inputs, outputs and chart that fit this user's use case. Read `re
 - **Assumptions:** returns, inflation, rates. Use preset buttons or a small control, each labelled.
 - **Extra parameters the user cares about** (a yearly step-up, a bonus, a rate change in year 3) go into the inputs and into `compute`.
 
-### 5. Build the canvas from the template
+### 6. Build the canvas from the template
 
 Copy `assets/template.html` and fill in the `SPEC` object near the bottom. Don't touch the rendering code unless you need a capability it lacks. The template already handles layout, mobile, dark mode, charts, dragging, sliders, blanks, tables, sources and accessibility. Starting from it keeps every canvas consistent and saves you rewriting a chart engine each time.
 
@@ -57,9 +64,10 @@ Copy `assets/template.html` and fill in the `SPEC` object near the bottom. Don't
 - Before delivering, check `compute` with one set of inputs. Run it with node if you have a shell; otherwise work one value by hand. A wrong formula in an interactive page is worse than none.
 - Keep the page fully offline. No network requests, CDNs or external fonts, so it opens anywhere and private numbers never leave the file.
 
-### 6. Deliver
+### 7. Deliver
 
 - **Claude apps with artifacts** (Claude.ai, Claude desktop): create an HTML artifact with the full page.
+- **ChatGPT**: write the HTML page to a file with the code or file tool and give the download link. The canvas opens in the browser because ChatGPT can't render it in chat. If you can't make a file, give the full HTML in one code block.
 - **Coding agents** (Claude Code, Codex, Cursor, etc.): save the page as `finance-canvas-<short-topic>.html` in the working directory and open it in the default browser (`open` on macOS, `xdg-open` on Linux, `start` on Windows). If you can't open it, give the full path.
 - **Anywhere else:** give the HTML in one code block and say to save it as `.html` and open it.
 
@@ -85,7 +93,10 @@ For a follow-up, update the existing canvas (same file or artifact): change the 
 
 ## Files in this skill
 
+These paths are relative to the skill folder in `skills/finance-canvas/`.
+
 - `assets/template.html`: the canvas engine and design. Copy it, then fill in `SPEC`.
+- `references/email-statements.md`: how to ask permission, read statements and use the totals.
 - `references/intake.md`: which personal details matter for each kind of question, and how to ask.
 - `references/panel-spec.md`: the SPEC format, chart rules and worked examples (goal, loan, compare, recommendation).
 - `references/recommendations.md`: researching, scoring and presenting picks for any product.

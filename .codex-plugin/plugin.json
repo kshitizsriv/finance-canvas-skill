@@ -1,0 +1,21 @@
+{
+  "name": "finance-canvas",
+  "version": "1.0.0",
+  "description": "Turn personal finance questions into interactive, offline money canvases.",
+  "repository": "https://github.com/kshitizsriv/finance-canvas-skill",
+  "license": "MIT",
+  "author": {
+    "name": "kshitizsriv"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Finance Canvas",
+    "shortDescription": "Interactive money canvases",
+    "longDescription": "Explore personal finance questions in an interactive HTML page that works offline. Try changes to your savings, budget, or loan and see the results update.",
+    "developerName": "kshitizsriv",
+    "category": "Productivity",
+    "capabilities": [],
+    "composerIcon": "./skills/finance-canvas/assets/plugin-icon.svg",
+    "logo": "./skills/finance-canvas/assets/plugin-icon.svg"
+  }
+}

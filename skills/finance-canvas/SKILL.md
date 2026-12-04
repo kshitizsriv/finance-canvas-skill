@@ -3,7 +3,7 @@ name: finance-canvas
 description: >-
   Turns any personal-finance question into an interactive, single-file money canvas. The canvas has the answer up top, a chart the user can drag, sliders and toggles for the assumptions, the inputs, sources and next questions. Before building, it asks for the few personal details it needs: income, savings, goals, loans, risk comfort. It can read your bank and card statements from email if you connect it and say yes. It researches current rates, rules, prices and products when they matter. India-first (₹, lakh/crore, Indian tax and products), and it adapts to any country. Use this skill whenever someone asks a money question they would want to explore rather than just read about. Examples include savings goals, SIPs and investing, retirement, loans and EMIs, prepay vs invest, tax regime choices, emergency funds, credit cards, insurance cover, FDs, budgeting, or "which stock, fund or card should I pick". Use it even if they never say "chart", "artifact" or "calculator".
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Finance Canvas
@@ -24,11 +24,12 @@ Work out which kind of answer it needs. Many questions need more than one, and t
 
 - **Calculation:** "how much / how long / what will X become / can I afford".
 - **Research:** "what is the current…", "how is X taxed", "what are the rules for…".
+- **Audit:** “audit my finances” or the request from **Audit my finances**. Start from the [audit recipe](references/recipes.md#finance-audit).
 - **Recommendation:** "which / best / should I buy / suggest" for any product: stocks, ETFs, mutual funds, cards, loans, insurance, FDs, tax-saving products.
 
 ### 2. Ask for what's missing (once, briefly)
 
-Read `references/intake.md` for which details matter for which kind of question.
+Read `references/intake.md` for details by question. For an audit, ask for missing take-home income, essential expenses, cash, investments by type, loan EMIs, rates and balances, term and health cover, dependents, and tax regime. Offer statements in step 3 before asking the user to find missing totals.
 
 - Ask **one compact message** with only the details that would change the answer, usually 3 to 5. Offer quick options ("₹10k / ₹25k / ₹50k / not sure") so answering takes seconds.
 - Don't re-ask anything the user already said or that is in the conversation.
@@ -64,11 +65,10 @@ Start from the matching recipe in [references/recipes.md](references/recipes.md)
 
 ### 6. Build the canvas from the template
 
-Copy `assets/template.html` and fill in the `SPEC` object near the bottom. Don't touch the rendering code unless you need a capability it lacks. The template already handles layout, mobile, dark mode, charts, dragging, sliders, blanks, tables, sources and accessibility. Starting from it keeps every canvas consistent and saves you rewriting a chart engine each time.
-
-- Write `compute(v)` as plain JavaScript that derives every number from the inputs. All maths happens there, so when the user drags something, the numbers stay right.
-- Before delivering, check `compute` with one set of inputs. Run it with node if you have a shell; otherwise work one value by hand. A wrong formula in an interactive page is worse than none.
-- Keep the page fully offline. No network requests, CDNs or external fonts, so it opens anywhere and private numbers never leave the file.
+- With code execution in Claude.ai, Claude Code, Codex or ChatGPT, write only the JavaScript SPEC to `spec.js`, then run `python3 scripts/build_canvas.py spec.js out.html` from the skill folder.
+- With no code tool, copy the template without the `FONT` block and replace its SPEC. The system font loads in its place.
+- Keep all financial maths in `compute`. Check one result against a hand calculation. Keep the page offline.
+- Deliver the built file's contents as the HTML artifact in Claude apps. See [panel-spec.md](references/panel-spec.md#build-a-canvas) for the builder and fallback.
 
 ### 7. Deliver
 
@@ -101,7 +101,8 @@ For a follow-up, update the existing canvas (same file or artifact): change the 
 
 These paths are relative to the skill folder in `skills/finance-canvas/`.
 
-- `assets/template.html`: the canvas engine and design. Copy it, then fill in `SPEC`.
+- `assets/template.html`: the canvas engine and design.
+- `scripts/build_canvas.py`: builds a file from a JavaScript SPEC.
 - `references/email-statements.md`: how to ask permission, read statements and use the totals.
 - `references/intake.md`: which personal details matter for each kind of question, and how to ask.
 - `references/panel-spec.md`: the SPEC format, chart rules and worked examples (goal, loan, compare, recommendation).

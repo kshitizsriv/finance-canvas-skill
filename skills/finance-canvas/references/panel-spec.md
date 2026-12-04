@@ -24,7 +24,8 @@ You decide what matters for this user's question. Rules of thumb:
 | an amount vs a target | `progress` |
 | values per period or category | `bars` (set `stack: true` for parts of a whole) |
 | many items × several measures (picks) | `scatter`, plus the `list` view |
-| a single number | `metric` (no chart) |
+| a single number | `scorecard` | `from?, unit?` | `rows: [{ label, value, unit?, domain: [min,max], target: [low,high], status, why }]`. Use `multiple` for a ratio shown with ×. Status is `good`, `watch`, `fix` or `na`. Use null for a missing or inapplicable value. |
+| `metric` (no chart) |
 
 - **Handles:** for `band`/`line`, `reference.input` makes a target line draggable, and `xHandle.input` makes the horizon draggable. Use them when an input maps naturally onto an axis.
 - **Assumptions** you don't control (return, inflation, rate scenarios): a `choice` input (segmented buttons) or a `toggle`. Mark them `role: 'assumption'`, and use `'public'` with a source when researched.
@@ -40,6 +41,7 @@ const SPEC = {
   lever: 'inputKey',                    // numeric input shown as the main slider (optional)
   compute(v) { return {...} },          // ALL maths. v = { key: value, ..., _picks, _weights }
   hero(r, v, f) { return { big, sub, verdict, tone: 'good'|'bad'|'neutral' } },
+  actions: true,                        // false hides Audit my finances and Share report
   charts: [{ id, title, kind, from, /* kind fields below */ }],
   views: ['list', 'table'],             // optional List in addition to chart buttons and Table
   table: { from: 'series', columns: [{ key, label, unit }] }, // optional first chart fallback
@@ -143,6 +145,26 @@ Stack charts when two measures have different scales. Give both panels the same 
     x: 'year', xFormat: 'years', unit: 'money', lines: [{ key: 'balance', label: 'Balance' }] }
 ] }
 ```
+
+## Build a canvas
+
+Write a `spec.js` with one `const SPEC = { ... };` declaration. Helper functions or constants can go above it. From the skill folder run:
+
+```sh
+python3 scripts/build_canvas.py spec.js out.html
+```
+
+The script copies the bundled template and replaces the JavaScript between the SPEC markers. It reports the output path and size, and stops on missing, repeated or out-of-order markers. Add `--no-font` to build without the embedded Inter subset. With no code tool, copy the template without the block between `FONT-START` and `FONT-END`, then fill the SPEC.
+
+## Report actions
+
+Both actions appear by default. Set `actions: false` to hide them. Give a chart a `takeaway(r, v, f)` function to put a one-line result in the shared summary. The chart title is the fallback.
+
+Format money with `f.money(amount)` and set money fields and axes to `unit: 'money'`. During a hidden-amounts export, `f.amountsHidden` is true and the money formatter emits a masked amount. Keep dates, ratios, percentages and verdicts independent of the amount. Give sources as public links only.
+
+The PDF stacks all chart views, lists and the selected chart's data table. An ordinary HTML snapshot restores the current inputs, split, picks, weights, view and pinned comparison. A hidden-amounts snapshot is a static report and leaves the private SPEC and live state out of the file. Charts can still show relative values. Both formats work offline.
+
+A scorecard row shows a value on its `domain` with a shaded `target` band and the supplied status and reason. Pick the value, thresholds, status, score and reason in `compute`. Use the existing `cards` callback for editable scenarios with a yearly impact.
 
 ## 4. Examples
 

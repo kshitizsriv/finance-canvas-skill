@@ -18,6 +18,7 @@ Start with the row closest to the question. Use its first view for the answer, t
 | Stock / fund picks | Map · scatter | Allocation · donut | List or table |
 | Portfolio review | Now vs target · dumbbell | Rebalance · diverging bars | Concentration · bars |
 | Net worth | Net worth · waterfall | Mix · donut | |
+| Finance audit | Scorecard · scorecard | Net worth · waterfall | Cash flow · Sankey |
 
 ## Savings goal
 
@@ -116,3 +117,24 @@ Start with the row closest to the question. Use its first view for the answer, t
 - **Charts** — `waterfall` from assets through liabilities to net worth, `donut` for asset allocation.
 - **Compute** — `steps: [{ label, value, total }]` with negative liabilities and `slices: [{ label, value }]` for nonnegative assets. Keep the amount of debt in the waterfall.
 - **Annotations** — label net worth as the final total.
+
+## Finance audit
+
+Start here when someone says “audit my finances” or pastes the request from the canvas button. Use the numbers they have already provided. Ask for the missing take-home pay, essential costs, cash, investments by type, loan balances, rates and EMIs, term and health cover, dependents and tax regime. Ask about age and goal progress when they matter to the score. Offer to read statements in step 3 and wait for approval.
+
+- **Hero** — “Money health 72 / 100 · 3 things to fix.” Explain that these are rules of thumb. Use seven weighted checks, with the weight for each one printed in the method. Good earns the full weight, Watch half and Fix zero. Exclude inapplicable checks from the denominator. Show missing values as unscored, and say what is missing.
+- **Scorecard** — Make every threshold an editable assumption. Return `checks: [{ label, value, unit, domain, target, status, why }]` and use `{ id: 'score', title: 'Scorecard', kind: 'scorecard', from: 'checks' }`.
+- **Net worth** — Return `steps` with cash, investments and other assets, less outstanding loans. End with net worth as the total.
+- **Cash flow** — Return `nodes` and `links` from take-home income through commitments, flexible costs and savings. Show an explicit funding gap when expenses exceed income.
+- **Top 3 fixes** — Use gap cards with a believable yearly cash impact and a `set` object. Label extra premiums and transfers as costs or allocations. Change a reported goal status only when the user has confirmed the change.
+- **Tax** — Record the current regime and ask for eligible earnings and deductions before estimating any change. Cite current sources for researched rates or actual quotes.
+
+| Check | Good | Watch | Fix |
+|---|---|---|---|
+| Savings rate | At least 20% | 10% to below 20% | Below 10% |
+| Emergency cash | At least 6 months of essentials | 3 to below 6 months | Below 3 months |
+| EMIs ÷ take-home | Below 30% | 30% through 40% | Above 40% |
+| Term cover ÷ yearly take-home | At least 10× with dependents | 5× to below 10× | Below 5×. Without dependents, leave unscored. |
+| Family health cover | At least ₹10 lakh | ₹5 lakh to below ₹10 lakh | Below ₹5 lakh |
+| Equity share | In the user's band for age, horizon and risk | Within an editable buffer of the band | Outside the buffer |
+| Goals on track | 100% | 60% to below 100% | Below 60%. Leave unscored when there are no goals. |

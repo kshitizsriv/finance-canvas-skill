@@ -41,7 +41,7 @@ From the repo root, zip the skill folder with `(cd skills && zip -r ../finance-c
 
 ### ChatGPT
 
-Release coming soon. Download `finance-canvas-chatgpt.zip` from the [latest GitHub release](https://github.com/kshitizsriv/finance-canvas-skill/releases/latest) when it’s available. In ChatGPT on the web, go to **Plugins → New Plugin → Upload** if that option is available. Workspace admins can also use **Admin console → Plugins → Add → Upload plugin**.
+Download `finance-canvas-chatgpt.zip` from the [latest GitHub release](https://github.com/kshitizsriv/finance-canvas-skill/releases/latest). In ChatGPT on the web, go to **Plugins → New Plugin → Upload** if that option is available. Workspace admins can also use **Admin console → Plugins → Add → Upload plugin**.
 
 To build the ZIP from a checkout, run `bash scripts/package.sh`. Find it in `dist/`.
 
@@ -62,6 +62,14 @@ For other agents, copy the skill into the agent’s skills directory or point yo
 
 Just ask a money question. In Claude apps, you get an artifact. In ChatGPT, you get a downloadable HTML file when file tools are available. In coding agents, you get `finance-canvas-<topic>.html`, which opens in your browser. Ask follow-ups ("what if I add a ₹2L bonus each year?") and the same canvas updates.
 
+## Premium look
+
+The canvas adapts to light and dark mode and embeds a small offline subset of [Inter](https://github.com/rsms/inter/releases/tag/v4.1), by the Inter Project Authors, under the [SIL Open Font License 1.1](skills/finance-canvas/assets/fonts/OFL.txt).
+
+**Audit my finances** prepares a request you can review and take back to chat. **Share report** saves a PDF, copies a summary or downloads a snapshot. Turn on **Hide my amounts** to keep numbers out of the export while retaining proportions, dates and percentages. An HTML snapshot with amounts hidden opens as a static report.
+
+[Canvas actions on mobile](docs/goal-light.png) · [Share report sheet](docs/share-sheet-light.png)
+
 ## Optional: use your statements
 
 For questions where real numbers help, like spending, card choice, portfolio reviews, loan prepayment, tax or insurance renewal, the skill can offer to read recent statements. It tells you which statements, senders and dates it would search. You get to check the totals before it builds the offline canvas. Account numbers, card numbers and raw transactions stay out of the canvas. You can also type in your numbers or leave blanks to fill later.
@@ -72,16 +80,17 @@ Your email is read only through a connector you turn on, and only after you say 
 
 Open an HTML file in your browser and use the view buttons above the chart. Each example uses illustrative Indian inputs.
 
-[Goal](examples/goal.html) · [Retirement](examples/retirement.html) · [Loan](examples/loan.html) · [Prepay vs invest](examples/prepay-vs-invest.html) · [Tax regime](examples/tax-regime.html) · [Budget](examples/budget.html) · [Credit card](examples/credit-card.html) · [Fund picks](examples/picks.html)
+[Goal](examples/goal.html) · [Retirement](examples/retirement.html) · [Loan](examples/loan.html) · [Prepay vs invest](examples/prepay-vs-invest.html) · [Tax regime](examples/tax-regime.html) · [Budget](examples/budget.html) · [Credit card](examples/credit-card.html) · [Fund picks](examples/picks.html) · [Finance audit](examples/audit.html)
 
 | Example | Light | Dark |
 |---|---|---|
+| Audit | [![Audit in light mode](docs/audit-light.png)](docs/audit-light.png) | [![Audit in dark mode](docs/audit-dark.png)](docs/audit-dark.png) |
 | Goal | [![Goal in light mode](docs/goal-light.png)](docs/goal-light.png) | [![Goal in dark mode](docs/goal-dark.png)](docs/goal-dark.png) |
 | Loan | [![Loan in light mode](docs/loan-light.png)](docs/loan-light.png) | [![Loan in dark mode](docs/loan-dark.png)](docs/loan-dark.png) |
 | Tax | [![Tax regime in light mode](docs/tax-regime-light.png)](docs/tax-regime-light.png) | [![Tax regime in dark mode](docs/tax-regime-dark.png)](docs/tax-regime-dark.png) |
 | Budget | [![Budget in light mode](docs/budget-light.png)](docs/budget-light.png) | [![Budget in dark mode](docs/budget-dark.png)](docs/budget-dark.png) |
 
-Run the Chrome checks with `node scripts/check-examples.mjs`. Add `--screenshots` to refresh the 390 px screenshots. Set `FINANCE_CANVAS_CHROME` and `FINANCE_CANVAS_PLAYWRIGHT` if those tools are installed in different locations.
+Run the Chrome checks with `node scripts/check-examples.mjs`. Add `--screenshots` to refresh the screenshots and example PDFs, or `--no-font` to exercise the fallback. Set `FINANCE_CANVAS_CHROME` and `FINANCE_CANVAS_PLAYWRIGHT` if those tools are installed in different locations.
 
 ## What's inside
 
@@ -91,7 +100,7 @@ Run the Chrome checks with `node scripts/check-examples.mjs`. Add `--screenshots
 └── plugin.json
 .codex-plugin/plugin.json             # ChatGPT / Codex plugin manifest
 examples/                             # runnable offline canvases
-docs/                                 # screenshots
+docs/                                 # screenshots and example PDFs
 scripts/
 ├── check-examples.mjs                # browser and maths checks
 └── package.sh                        # builds the ChatGPT ZIP
@@ -99,8 +108,10 @@ skills/
 └── finance-canvas/
     ├── SKILL.md                      # the workflow the agent follows
     ├── assets/
+    │   ├── fonts/OFL.txt             # Inter font licence
     │   ├── plugin-icon.svg           # plugin listing and composer icon
     │   └── template.html             # the canvas engine
+    ├── scripts/build_canvas.py       # builds offline HTML from JavaScript
     └── references/
         ├── email-statements.md       # how to read statements with permission
         ├── intake.md                 # what to ask for each kind of question

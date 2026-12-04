@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -11,20 +13,36 @@ const chromePath = process.env.FINANCE_CANVAS_CHROME ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const { chromium } = await import(playwrightPath ? pathToFileURL(playwrightPath).href : 'playwright-core');
 const withScreenshots = process.argv.includes('--screenshots');
+const noFont = process.argv.includes('--no-font');
+const scratch = await mkdtemp(path.join(os.tmpdir(), 'finance-canvas-check-'));
+const exampleDir = noFont ? scratch : path.join(root, 'examples');
+const builder = path.join(root, 'skills/finance-canvas/scripts/build_canvas.py');
 const specs = new Map();
 const svgProblems = [];
 const files = (await readdir(path.join(root, 'examples'))).filter((f) => f.endsWith('.html')).sort();
-assert.equal(files.length, 8, 'expected eight examples');
+assert.equal(files.length, 9, 'expected nine examples');
 const start = '/* ============================== SPEC: replace this object ============================== */';
 const end = '/* ============================ end of SPEC; engine below ============================ */';
 const template = await readFile(path.join(root, 'skills/finance-canvas/assets/template.html'), 'utf8');
-assert.ok(Buffer.byteLength(template) <= 120_000, 'template exceeds 120 KB');
+const fontMarker = /<!-- FONT-START -->[\s\S]*<!-- FONT-END -->\s*$/u;
+const sansFont = template.replace(fontMarker, '').trimEnd() + '\n';
+const embedded = template.match(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/);
+assert.ok(embedded && embedded[1].length <= 45_000, 'embedded font exceeds 45 KB');
+const browserTemplate = noFont ? sansFont : template;
+const makeCanvas = async (name, specContent, withoutFont = noFont) => {
+  const specPath = path.join(scratch, name + '.js'), output = path.join(scratch, name + '.html');
+  await writeFile(specPath, specContent);
+  execFileSync('python3', [builder, specPath, output, ...(withoutFont ? ['--no-font'] : [])]);
+  return readFile(output, 'utf8');
+};
+await makeCanvas('template-default', template.split(start)[1].split(end)[0]);
 
 for (const file of files) {
   const markup = await readFile(path.join(root, 'examples', file), 'utf8');
-  const engine = (s) => s.split(end)[1];
-  assert.equal(engine(markup), engine(template), file + ' uses a different engine');
-  const spec = vm.runInNewContext(markup.split(start)[1].split(end)[0] + '\nSPEC');
+  const specContent = markup.split(start)[1].split(end)[0];
+  const built = await makeCanvas(file.replace('.html', ''), specContent);
+  assert.equal(built, noFont ? markup.replace(fontMarker, '').trimEnd() + '\n' : markup, file + ' failed the builder round trip');
+  const spec = vm.runInNewContext(specContent + '\nSPEC');
   assert.match(spec.eyebrow, /example data/i);
   specs.set(file, spec);
 }
@@ -45,6 +63,10 @@ assert.deepEqual(Array.from(tax.oldSteps, (s) => s.label), ['Salary', 'Standard 
 assert.deepEqual(Array.from(tax.newSteps, (s) => s.label), ['Salary', 'Standard deduction', 'Taxable income', 'Tax incl. cess']);
 close(tax.slabs.reduce((sum, slab) => sum + slab.a, 0), tax.oldTax);
 close(tax.slabs.reduce((sum, slab) => sum + slab.b, 0), tax.newTax);
+const audit = calculate('audit.html');
+assert.equal(audit.score, 72);
+assert.equal(audit.fixCount, 3);
+assert.equal(audit.checks.length, 7);
 console.log('Maths: goal projection, loan EMI and FY 2026–27 tax agree with hand calculations.');
 
 const browser = await chromium.launch({ executablePath: chromePath, headless: true });
@@ -65,11 +87,17 @@ const pageErrors = (page) => {
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('request', (r) => { if (/^https?:/.test(r.url())) errors.push('External request: ' + r.url()); });
 };
-const exampleUrl = (name) => pathToFileURL(path.join(root, 'examples', name)).href;
+const exampleUrl = (name) => pathToFileURL(path.join(exampleDir, name)).href;
 const open = async (page, name) => {
   await page.goto(exampleUrl(name));
   await page.locator('.hero .big').waitFor();
   await page.evaluate(() => document.fonts.ready);
+  const font = await page.evaluate(() => ({
+    ready: document.fonts.check('600 16px Inter', '₹'),
+    embedded: [...document.fonts].some((face) => face.family.replace(/"/g, '') === 'Inter' && face.status === 'loaded')
+  }));
+  assert.equal(font.ready, true);
+  assert.equal(font.embedded, !noFont, name + ' font mode');
 };
 const shapes = async (page, test) => {
   const problems = await page.evaluate(() => {
@@ -83,7 +111,7 @@ const shapes = async (page, test) => {
       }
       if (getComputedStyle(table.querySelector('tr > :first-child')).position !== 'sticky') problems.push('first table column is not sticky');
     }
-    const charts = [...document.querySelectorAll('svg')].filter((s) => s.getBoundingClientRect().width > 0);
+    const charts = [...document.querySelectorAll('#viewbox .chartbox svg')].filter((s) => s.getBoundingClientRect().width > 0);
     for (const svg of charts) {
       const bounds = svg.getBoundingClientRect();
       const minHeight = svg.closest('.compact') ? 160 : 220;
@@ -174,11 +202,11 @@ try {
             assert.equal(await page.locator('[data-transpose]').count(), 0, 'transpose would make this table wider');
           }
           const shot = reviewShots.get(file + '/' + id);
-          if (shot && viewport.width === 390 && colorScheme === 'light' && withScreenshots) {
+          if (shot && viewport.width === 390 && colorScheme === 'light' && withScreenshots && !noFont) {
             await page.evaluate(() => window.scrollTo(0, 0));
             await page.screenshot({ path: path.join(root, 'docs', shot), fullPage: true });
           }
-          if (i === 0 && viewport.width === 390 && withScreenshots && screenshots.has(file)) {
+          if (i === 0 && viewport.width === 390 && withScreenshots && !noFont && screenshots.has(file)) {
             await page.evaluate(() => window.scrollTo(0, 0));
             await page.screenshot({ path: path.join(root, 'docs', file.replace('.html', `-${colorScheme}.png`)) });
           }
@@ -308,7 +336,7 @@ try {
   await unpicked.click();
   assert.match(await page.locator('#toast').textContent(), new RegExp('Added ' + markLabel));
 
-  const templateUrl = pathToFileURL(path.join(root, 'skills/finance-canvas/assets/template.html'));
+  const templateUrl = pathToFileURL(path.join(scratch, 'template-default.html'));
   await page.goto(templateUrl.href);
   await page.locator('.hero .missing').waitFor();
   await page.locator('#lever').focus();
@@ -322,7 +350,7 @@ try {
     hero: () => ({big:'Legacy result'})
   };`;
   await page.goto('about:blank');
-  await page.setContent(template.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, legacySpec + '\n'));
+  await page.setContent(browserTemplate.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, legacySpec + '\n'));
   await page.locator('svg[aria-label]').waitFor();
   await choose('table');
   assert.match(await page.locator('table').textContent(), /Alpha.*Beta/);
@@ -339,21 +367,21 @@ try {
     hero: () => ({big:'Deposit maturities'})
   };`;
   await page.goto('about:blank');
-  await page.setContent(template.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, dateSpec + '\n'));
+  await page.setContent(browserTemplate.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, dateSpec + '\n'));
   await page.locator('svg[aria-label]').waitFor();
   assert.match(await page.locator('table').textContent(), /2027-03-15.*Same day.*2028-08-12/);
   await shapes(page, 'timeline edge cases');
   await choose('runway');
-  assert.match(await page.locator('svg').getAttribute('aria-label'), /FDs/);
+  assert.match(await page.locator('.chartbox svg').getAttribute('aria-label'), /FDs/);
   await choose('flows');
   assert.ok(await page.locator('.mark').count() <= 14);
   assert.match(await page.locator('table').textContent(), /Other/);
   await shapes(page, 'folded Sankey');
   const metricSpec = "const SPEC = { title: 'Metric only', inputs: [], compute: () => ({}), hero: () => ({big:'Metric'}) };";
   await page.goto('about:blank');
-  await page.setContent(template.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, metricSpec + '\n'));
+  await page.setContent(browserTemplate.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, metricSpec + '\n'));
   await page.locator('.hero .big').waitFor();
-  assert.equal(await page.locator('svg').count(), 0);
+  assert.equal(await page.locator('.chartbox svg').count(), 0);
   assert.deepEqual(svgProblems, []);
   await page.close();
   const narrow = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -366,7 +394,7 @@ try {
       { id:'area', title:'Area', kind:'area', from:'bars', areas: ['a','b','c','d','e','f'].map((key) => ({ key, label: key.toUpperCase() })) }
     ]
   };`;
-  await narrow.setContent(template.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, stackSpec + '\n'));
+  await narrow.setContent(browserTemplate.replace(/const SPEC = \{[\s\S]*?(?=\/\* ============================ end of SPEC)/, stackSpec + '\n'));
   await narrow.locator('svg[aria-label]').waitFor();
   assert.equal(await narrow.locator('.chart-stage .legend > span').count(), 5);
   assert.match(await narrow.locator('.chart-stage .legend').textContent(), /Other/);
@@ -383,6 +411,172 @@ try {
   assert.equal(await narrow.locator('.chart-stage .legend > span').count(), 5);
   assert.match(await narrow.locator('.chart-stage .legend').textContent(), /Other/);
   await narrow.close();
+  // Check a representative report in both modes and produce the requested PDFs.
+  for (const name of ['goal.html', 'picks.html', 'audit.html']) {
+    const pdf = await browser.newPage({ viewport: { width: 688, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    pageErrors(pdf);
+    await open(pdf, name);
+    await pdf.locator('[data-canvas-action=share]').click();
+    await pdf.locator('#hide-amounts').check();
+    await pdf.emulateMedia({ media: 'print' });
+    const stack = pdf.locator('#print-report');
+    await stack.locator('[data-report-view=inputs]').waitFor();
+    assert.doesNotMatch(await stack.textContent(), /₹\s*\d/u, name + ' printed a private amount');
+    assert.match(await stack.textContent(), /₹ •••/u);
+    assert.doesNotMatch(await stack.innerHTML(), /₹\s*\d/u, name + ' printed a private tooltip or attribute');
+    const spec = specs.get(name);
+    for (const view of spec.charts) assert.equal(await stack.locator(`[data-report-view="${view.id}"]`).count(), 1);
+    if (spec.views?.includes('list')) assert.equal(await stack.locator('[data-report-view=list]').count(), 1);
+    assert.equal(await stack.locator('[data-report-view=table]').count(), 1);
+    assert.equal(await pdf.locator('button:visible, input:visible').count(), 0);
+    for (const chart of await stack.locator('.chart-stage').all()) {
+      const geometry = await chart.evaluate((el) => ({
+        breakInside: getComputedStyle(el).breakInside, height: el.getBoundingClientRect().height
+      }));
+      assert.ok(geometry.breakInside === 'avoid' && geometry.height < 970, JSON.stringify(geometry));
+    }
+    await pdf.emulateMedia({ media: 'screen' });
+    await pdf.locator('#hide-amounts').uncheck();
+    await pdf.locator('[data-sheet-action=close]').click();
+    await pdf.emulateMedia({ media: 'print' });
+    await stack.locator('[data-report-view=inputs]').waitFor();
+    assert.match(await stack.textContent(), /₹\s*\d/u);
+    const artifact = await pdf.pdf({
+      ...(withScreenshots && !noFont ? { path: path.join(root, 'docs', name.replace('.html', '-report.pdf')) } : {}),
+      preferCSSPageSize: true, printBackground: true
+    });
+    const pdfString = artifact.toString('latin1');
+    assert.ok(pdfString.startsWith('%PDF-'));
+    assert.ok((pdfString.match(/\/Type\s*\/Page\b/g) || []).length >= spec.charts.length);
+    await pdf.close();
+  }
+
+  // Opaque artifact sandbox. Block every effect and make the manual fallback observable.
+  const fenced = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  pageErrors(fenced);
+  await fenced.addInitScript(() => {
+    if (window.top === window) return;
+    const blocked = () => Promise.reject(new Error('Blocked by the sandbox harness'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: blocked }, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: blocked, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    window.openai = { sendFollowUpMessage: blocked };
+    window.print = () => { throw new Error('Blocked by the sandbox harness'); };
+  });
+  const frame = fenced.frameLocator('iframe');
+  const manual = async (regexp) => {
+    const input = frame.locator('dialog textarea[readonly]');
+    await input.waitFor();
+    const value = await input.inputValue();
+    if (regexp) assert.match(value, regexp);
+    const selectedLength = await input.evaluate((area) => area.selectionEnd - area.selectionStart);
+    assert.equal(selectedLength, value.length, 'manual fallback should select all text');
+    return value;
+  };
+  for (const file of files) {
+    await fenced.goto('about:blank');
+    await fenced.setContent('<iframe title="Sandboxed canvas" sandbox="allow-scripts" style="width:375px;height:810px;border:0"></iframe>');
+    await fenced.locator('iframe').evaluate((el, html) => { el.srcdoc = html; }, await readFile(path.join(exampleDir, file), 'utf8'));
+    await frame.locator('[data-canvas-action=audit]').click();
+    assert.match(await frame.locator('dialog h2').textContent(), /Start your audit/);
+    assert.match(await frame.locator('textarea').inputValue(), /Ask before reading any statements/);
+    await frame.locator('textarea').fill('Audit test. Account number 1234-5678-9012 and PAN ABCDE1234F.');
+    await frame.locator('[data-sheet-action=copy-audit]').click();
+    const audit = await manual(/identifier omitted/);
+    assert.doesNotMatch(audit, /1234-5678-9012|ABCDE1234F/);
+    await frame.locator('[data-sheet-action=back-audit]').click();
+    await frame.locator('[data-sheet-action=send-audit]').click();
+    await manual(/Audit test/);
+    await frame.locator('[data-sheet-action=close]').click();
+    await frame.locator('[data-canvas-action=share]').click();
+    assert.match(await frame.locator('dialog h2').textContent(), /Share report/);
+    await frame.locator('#hide-amounts').check();
+    await frame.locator('[data-sheet-action=copy-report]').click();
+    const summary = await manual(/Finance Canvas v1.2.0/);
+    assert.doesNotMatch(summary, /₹\s*\d/u);
+    assert.match(summary, /₹ •••/u);
+    await frame.locator('[data-sheet-action=back-share]').click();
+    await frame.locator('[data-sheet-action=print]').click();
+    assert.match(await frame.locator('dialog h2').textContent(), /Printing is blocked/);
+    await manual(/Finance Canvas v1.2.0/);
+    await frame.locator('[data-sheet-action=download]').click();
+    const redacted = await manual(/<!doctype html>/i);
+    assert.doesNotMatch(redacted, /₹\s*\d|const SPEC|snapshot-state/u);
+    await frame.locator('[data-sheet-action=back-share]').click();
+    await frame.locator('[data-sheet-action=share-native]').click();
+    await manual(/Finance Canvas v1.2.0/);
+    await frame.locator('[data-sheet-action=back-share]').click();
+    await frame.locator('#hide-amounts').uncheck();
+    await frame.locator('[data-sheet-action=download]').click();
+    await manual(/snapshot-state/);
+  }
+  await fenced.close();
+
+  const snapshotPage = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  pageErrors(snapshotPage);
+  const saveSnapshot = async (slug) => {
+    await snapshotPage.locator('[data-canvas-action=share]').click();
+    const [download] = await Promise.all([
+      snapshotPage.waitForEvent('download'), snapshotPage.locator('[data-sheet-action=download]').click()
+    ]);
+    assert.match(download.suggestedFilename(), /^finance-canvas-.+-2026-12-04\.html$/);
+    const output = path.join(scratch, slug + '.html');
+    await download.saveAs(output);
+    await snapshotPage.goto(pathToFileURL(output).href);
+    await snapshotPage.locator('#hero .big').waitFor();
+    return JSON.parse(await snapshotPage.locator('#snapshot-state').textContent());
+  };
+  await open(snapshotPage, 'picks.html');
+  await snapshotPage.locator('#lever').focus();
+  await snapshotPage.keyboard.press('ArrowRight');
+  await snapshotPage.locator('[data-preset=split][data-n="2"]').click();
+  await snapshotPage.locator('[data-view=list]').click();
+  const add = snapshotPage.getByRole('button', { name: 'Add', exact: true }).first();
+  const added = await add.getAttribute('data-p');
+  await add.click();
+  await snapshotPage.locator(`[data-w="${added}"]`).click();
+  await snapshotPage.locator('[data-view=allocation]').click();
+  const allocation = await snapshotPage.locator('.donut-legend').textContent();
+  const saved = await saveSnapshot('picks-snapshot');
+  assert.equal(saved.v.amount, 1025000);
+  assert.deepEqual(saved.v.split, [25, 45, 30]);
+  assert.equal(saved.picks[added], true);
+  assert.equal(saved.weights[added], 2);
+  assert.equal(saved.view, 'allocation');
+  assert.equal(await snapshotPage.locator('[data-view=allocation]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await snapshotPage.locator('.donut-legend').textContent(), allocation);
+  await open(snapshotPage, 'goal.html');
+  await snapshotPage.locator('#pin').click();
+  await snapshotPage.locator('#lever').focus();
+  await snapshotPage.keyboard.press('ArrowLeft');
+  const pinned = await saveSnapshot('pinned-snapshot');
+  assert.equal(pinned.pins[0][0], 'projection');
+  assert.match(await snapshotPage.locator('#pin').textContent(), /Clear pinned plan/i);
+  assert.equal(await snapshotPage.locator('#lever').inputValue(), '19500');
+  await snapshotPage.close();
+  console.log('Actions: all sandbox fallbacks, amount masking, print layout, downloads and state round trips passed.');
+
+  if (withScreenshots && !noFont) {
+    for (const colorScheme of ['light', 'dark']) {
+      const shot = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme, reducedMotion: 'reduce' });
+      for (const [name, suffix, view] of [
+        ['picks.html', 'picks-allocation', 'allocation'], ['goal.html', 'goal', 'projection'], ['audit.html', 'audit', 'score']
+      ]) {
+        await open(shot, name);
+        await shot.locator(`[data-view="${view}"]`).click();
+        await shot.evaluate(() => window.scrollTo(0, 0));
+        await shot.screenshot({ path: path.join(root, 'docs', `${suffix}-${colorScheme}.png`), fullPage: true });
+      }
+      await open(shot, 'goal.html');
+      await shot.locator('[data-canvas-action=share]').click();
+      await shot.screenshot({ path: path.join(root, 'docs', `share-sheet-${colorScheme}.png`) });
+      await shot.close();
+    }
+    const wide = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light', reducedMotion: 'reduce' });
+    await open(wide, 'audit.html');
+    await wide.screenshot({ path: path.join(root, 'docs', 'audit-desktop-light.png'), fullPage: true });
+    await wide.close();
+  }
   assert.deepEqual(errors, []);
   console.log('Interactions: mouse and touch crosshair drag, keys, goal handles, heatmap inputs, shared crosshair, Sankey and donut tooltips, legacy chart and table, blanks, lever, risk split, scatter picks, pin and gap cards.');
   console.log('Stack folding and mobile transpose passed. Browser: zero console errors or external requests.');
@@ -391,4 +585,5 @@ try {
   throw error;
 } finally {
   await browser.close();
+  await rm(scratch, { recursive: true, force: true });
 }

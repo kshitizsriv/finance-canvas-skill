@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How could you split ₹10 lakh across risk buckets? | Finance Canvas</title>
+<!--
+  Finance Canvas template. To make a canvas: copy this file, then replace ONLY the SPEC object at
+  the bottom (see references/panel-spec.md). Everything else is the rendering engine. The page
+  makes no network requests, so a user's numbers never leave the file.
+-->
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1113);--panel:light-dark(#fafafa,#16191c);--card:light-dark(#ffffff,#1b1f23);
+ --line:light-dark(#e4e4e7,#2a2f35);--line2:light-dark(#d4d4d8,#3a4048);--ink:light-dark(#18181b,#eceef0);
+ --ink2:light-dark(#52525b,#a3a9b1);--ink3:light-dark(#71717a,#8a919a);--accent:light-dark(#0f5132,#4ec98d);
+ --accent-ink:light-dark(#ffffff,#08140e);--soft:light-dark(#ecf5f0,#13281d);--good:light-dark(#15803d,#4ade80);
+ --bad:light-dark(#b42318,#f87171);--track:light-dark(#f4f4f5,#22272c);
+ --b1:light-dark(#257de0,#338ced);--b2:light-dark(#f47230,#e76624);--b3:light-dark(#00b894,#00a888);
+ --b4:light-dark(#f2a600,#d28e05);--b5:light-dark(#ee7fac,#e24d8b);--b6:light-dark(#008a17,#0aac23);
+ --b7:light-dark(#6a4ce2,#9887ef);--b8:light-dark(#ec4647,#eb6263);--heat-mid:light-dark(#efefef,#383838);
+ --status-good:#0aac23;--status-warning:#fbb315;--status-critical:#dc3c3d;
+ --r:12px;--font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus{outline:none}:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1280px;margin:0 auto;padding:20px clamp(14px,3vw,32px) 40px}
+header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.eyebrow{font-size:12.5px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
+h1{font-size:clamp(20px,2.4vw,26px);line-height:1.2;margin:2px 0 0;font-weight:650;letter-spacing:-.01em;text-wrap:balance}
+.asof{font-size:12.5px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.hero .big{font-size:clamp(28px,4.2vw,40px);line-height:1.1;font-weight:650;letter-spacing:-.02em}
+.hero .sub{font-size:14px;color:var(--ink2);margin-top:4px}
+.hero .missing{font-size:clamp(19px,2.4vw,22px);font-weight:650}
+.tone-good,.tone-bad,.tone-warning{font-weight:600;color:var(--ink2)}
+.tone-good::before{content:"✓ ";color:var(--status-good)}.tone-bad::before{content:"● ";color:var(--status-critical)}
+.tone-warning::before{content:"▲ ";color:var(--status-warning)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;padding:2px;border-radius:10px;background:var(--track);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--ink2);height:34px;padding:0 12px;border-radius:8px;font-size:13.5px;font-weight:550;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.switch{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;font-size:13.5px;font-weight:550;height:36px;padding:0 2px}
+.switch .t{width:34px;height:20px;border-radius:99px;background:var(--line2);position:relative;transition:background .15s}
+.switch .t::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:99px;background:#fff;transition:left .15s}
+.switch[aria-checked=true] .t{background:var(--accent)}.switch[aria-checked=true] .t::after{left:17px}
+.chartbox{position:relative;height:clamp(230px,34vw,330px);min-height:220px;touch-action:pan-y}
+.chartbox[tabindex]{touch-action:none}
+.chartbox.compact{min-height:160px}
+.empty-chart{display:grid;place-items:center;color:var(--ink2);font-size:14px}
+.chart-stage{display:grid;gap:7px}.chart-stage h3,.chart-tables h3{font-size:13px;margin:12px 0 0}
+.chart-stage h3:first-child{margin-top:0}.chart-stage .legend{margin:0 0 8px}
+.chart-tables{display:grid;gap:8px}.chart-tables details{margin-top:6px}.chart-tables summary{font-size:13px}
+.chartbox svg text{fill:var(--ink2);font:11px var(--font)}
+.chartbox svg .direct,.chartbox svg .annotation{fill:var(--ink);font-weight:650}
+.chartbox svg .annotation{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.chartbox svg .donut-total{fill:var(--ink);font-size:22px;font-weight:650}
+.chartbox svg .heat-light{fill:#fff}.chartbox svg .heat-dark{fill:#18181b}
+.chartbox svg .heat-ink{fill:light-dark(#18181b,#fff)}
+.chartbox .mark,.chartbox .ref-target,.chartbox .x-target{cursor:crosshair}
+.chartbox [data-action]{cursor:pointer}.chartbox .ref-target{cursor:ns-resize}.chartbox .x-target{cursor:ew-resize}
+.chart-notes{margin:6px 0;padding-inline-start:18px}
+.entered{animation:enter-marks 200ms ease-out}
+@keyframes enter-marks{from{opacity:.58}to{opacity:1}}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){
+ .panel{padding:13px}.seg button,.switch,.btn,.row button,summary,.chips button{min-height:44px}
+ .seg button{padding:0 10px}.table-layout button{min-height:44px}
+ .split .h{width:44px;margin-left:-22px}.split .h::before{left:19px}
+}
+.chartbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.caption{font-size:12.5px;color:var(--ink2);margin-top:6px}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:none;z-index:2;max-width:calc(100% - 4px);overflow-wrap:anywhere}
+.tip b{font-size:13px}
+.lever label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;color:var(--ink2)}
+.lever label b{color:var(--ink);font-size:16px}
+.lever .mk{font-size:12.5px}
+.rangewrap{position:relative;height:40px;display:flex;align-items:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%));margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--card);border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--card);border:2px solid var(--accent)}
+.marker{position:absolute;top:8px;width:2px;height:24px;background:var(--ink);pointer-events:none;margin-left:-1px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.field{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:8px 10px}
+.field.blank{border:1.5px dashed var(--accent)}
+.field span{font-size:12px;font-weight:550;color:var(--ink2);display:flex;justify-content:space-between;gap:6px}
+.field>i{font-style:normal;font-size:11.5px;color:var(--ink3)}
+.field input{border:0;background:transparent;padding:0;font-size:16px;font-weight:600;width:100%;font-variant-numeric:tabular-nums}
+.field input::placeholder{color:var(--accent);font-weight:600;opacity:1}
+.choice{display:flex;flex-direction:column;gap:6px}
+.choice>span{font-size:12.5px;font-weight:550;color:var(--ink2)}
+h2{font-size:15px;margin:0;font-weight:650}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cards button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:72px}
+.cards button b{font-size:17px;color:var(--accent)}.cards button small{font-size:12.5px;color:var(--ink2)}
+.cards button:hover{border-color:var(--accent)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:650;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+details[open] summary::after{transform:rotate(-135deg)}
+.prose{font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap}
+.sources{display:flex;flex-direction:column;gap:6px;margin:6px 0 0;padding:0;list-style:none;font-size:13px}
+.sources a{color:var(--accent);text-underline-offset:2px}.sources small{color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:38px;padding:4px 14px;font-size:13.5px;cursor:pointer}
+.chips button:hover{border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.tablebox tr > :first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 var(--line)}
+.table-layout{min-width:0}
+.table-layout button{display:none;margin:0 0 6px}
+@media(max-width:479px){.table-layout button{display:inline-block}}
+thead th{font-size:12px;color:var(--ink2);font-weight:600}
+.tablebox{max-height:330px;max-width:100%;overflow:auto}
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .rk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--track)}
+.row .rk.on{background:var(--accent);color:var(--accent-ink)}
+.row .nm b{font-size:14px}.row .nm small{display:block;color:var(--ink2);font-size:12.5px}
+.row .amt{text-align:right;font-size:13.5px}.row .amt small{display:block;color:var(--ink2)}
+.row button{border:1px solid var(--line);background:var(--card);border-radius:8px;height:30px;padding:0 10px;font-size:12.5px;cursor:pointer}
+.split{position:relative;height:42px;border-radius:10px;display:flex;overflow:visible;touch-action:none;user-select:none}
+.split .s{display:flex;align-items:center;justify-content:center;color:#111;font-size:12.5px;font-weight:650;overflow:hidden;white-space:nowrap}
+.split .s:first-child{border-radius:10px 0 0 10px}.split .s:last-of-type{border-radius:0 10px 10px 0}
+.split .h{position:absolute;top:-5px;bottom:-5px;width:24px;margin-left:-12px;border:0;background:transparent;cursor:ew-resize;padding:0}
+.split .h::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:6px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--soft);color:var(--accent)}
+.foot{font-size:12px;color:var(--ink3);margin-top:16px;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:99px;height:34px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer}
+.btn[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ============================== SPEC: replace this object ============================== */
+const PICKS = [
+  { id: 'AAA', label: 'Broad market', group: 'low', risk: 10.8, sample: 9.2 },
+  { id: 'BBB', label: 'Short bonds', group: 'low', risk: 6.1, sample: 6.4 },
+  { id: 'CCC', label: 'Balanced equity', group: 'medium', risk: 14, sample: 11.8 },
+  { id: 'DDD', label: 'Mid-cap index', group: 'medium', risk: 17.5, sample: 12.4 },
+  { id: 'EEE', label: 'Small-cap index', group: 'high', risk: 23, sample: 15.1 },
+  { id: 'FFF', label: 'Sector equity', group: 'high', risk: 28, sample: 13.3 }
+];
+const SPEC = {
+  title: 'How could you split ₹10 lakh across risk buckets?',
+  eyebrow: 'Fund allocation · Example data', asOf: '2026-12-04',
+  inputs: [
+    { key: 'amount', label: 'Amount to invest', unit: 'money', value: 1000000, min: 100000, max: 3000000, step: 25000, role: 'personal' },
+    { key: 'split', label: 'Risk split', unit: 'split', value: [50, 35, 15], role: 'personal', presets: [
+      { label: 'Conservative', value: [70, 25, 5] }, { label: 'Balanced', value: [50, 35, 15] }, { label: 'Growth', value: [25, 45, 30] }
+    ] }
+  ],
+  lever: 'amount',
+  compute(v) {
+    const groups = ['low', 'medium', 'high'], names = ['Low', 'Medium', 'High'];
+    const splitAmounts = v.split.map((n) => n * v.amount / 100), target = [60, 30, 10];
+    const items = groups.flatMap((group, i) => {
+      const candidates = PICKS.filter((p) => p.group === group).map((p) => ({ ...p, score: p.sample - .25 * p.risk }))
+        .sort((a, b) => b.score - a.score);
+      const weight = (p) => v._weights[p.id] || 1;
+      const selected = (p) => v._picks[p.id] ?? (p === candidates[0] && splitAmounts[i] > 0);
+      const totalWeight = candidates.filter(selected).reduce((sum, p) => sum + weight(p), 0);
+      return candidates.map((p) => {
+        const picked = selected(p);
+        const amount = picked && totalWeight ? weight(p) / totalWeight * splitAmounts[i] : 0;
+        return { ...p, picked, amount, size: amount, x: p.risk, y: p.sample, weight: weight(p), groupLabel: names[i],
+          why: p.sample + '% sample annual return · ' + p.risk + '% volatility' };
+      });
+    });
+    const slices = groups.map((group, i) => ({ group, label: names[i],
+      value: items.filter((p) => p.group === group).reduce((sum, p) => sum + p.amount, 0), target: target[i] * v.amount / 100 }));
+    const invested = slices.reduce((sum, row) => sum + row.value, 0);
+    if (v.amount - invested > .01) slices.push({ label: 'Other', value: v.amount - invested, target: 0 });
+    return { items, slices, splitAmounts, invested, count: items.filter((p) => p.picked).length };
+  },
+  hero(r, v, f) { return { big: r.count + ' picks · ' + f.money(r.invested) + ' allocated', sub: 'Target mix 60% low · 30% medium · 10% high' }; },
+  charts: [
+    { id: 'map', title: 'Map', kind: 'scatter', xLabel: 'Volatility', yLabel: 'Sample return', xUnit: 'percent', yUnit: 'percent',
+      legend: [{ group: 'low', label: 'Low' }, { group: 'medium', label: 'Medium' }, { group: 'high', label: 'High' }],
+      caption: 'Filled bubbles are selected. Tap a bubble or use List to change your picks.' },
+    { id: 'allocation', title: 'Allocation', kind: 'donut', unit: 'money', totalLabel: 'Budget', caption: 'Inner ring is your mix. Outer ring is the target. Other is unallocated.' }
+  ],
+  views: ['chart', 'list', 'table'],
+  method: 'Six fictional funds use illustrative annual returns and volatility. The score subtracts a quarter of volatility from return. Each selected fund takes a share of its risk bucket based on its weight. No live prices or forecasts are used.'
+};
+/* ============================ end of SPEC; engine below ============================ */
+
+(() => {
+'use strict';
+const VERSION = '1.1.0';
+const S = SPEC, $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const locale = S.locale || 'en-IN', cur = S.currency || 'INR';
+const symbol = (() => { try { return (0).toLocaleString(locale, { style: 'currency', currency: cur, maximumFractionDigits: 0 }).replace(/[\d\s.,]/g, ''); } catch { return '₹'; } })();
+const asOf = S.asOf ? new Date(S.asOf + 'T00:00:00') : new Date();
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const trim = (x) => String(x).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+const f = {
+  money(v, full) {
+    if (v == null || !isFinite(v)) return '—';
+    const n = Math.abs(v), sg = v < 0 ? '−' : '';
+    if (full) return sg + symbol + Math.round(n).toLocaleString(locale);
+    if (cur === 'INR') {
+      if (n >= 1e7) return sg + symbol + trim((n / 1e7).toFixed(2)) + 'Cr';
+      if (n >= 1e5) return sg + symbol + trim((n / 1e5).toFixed(n >= 1e6 ? 1 : 2)) + 'L';
+      if (n >= 1e3) return sg + symbol + trim((n / 1e3).toFixed(n >= 1e4 ? 0 : 1)) + 'k';
+      return sg + symbol + Math.round(n);
+    }
+    return sg + new Intl.NumberFormat(locale, { style: 'currency', currency: cur, notation: n >= 1e4 ? 'compact' : 'standard', maximumFractionDigits: n >= 1e4 ? 1 : 0 }).format(n);
+  },
+  pct: (v, d = 1) => (v == null ? '—' : trim(Number(v).toFixed(d)) + '%'),
+  num: (v) => (v == null ? '—' : Number(v).toLocaleString(locale)),
+  yearLabel(y) { const d = new Date(asOf); d.setMonth(d.getMonth() + Math.round(y * 12)); return MON[d.getMonth()] + ' ' + d.getFullYear(); },
+  monthLabel(m) { const d = new Date(asOf); d.setMonth(d.getMonth() + Math.round(m)); return MON[d.getMonth()] + ' ' + d.getFullYear(); }
+};
+const fmt = (v, unit, full) => {
+  if (typeof v === 'string') return v;
+  switch (unit) {
+    case 'money': return f.money(v, full);
+    case 'percent': return f.pct(v);
+    case 'years': return v == null ? '—' : trim(v) + (v === 1 ? ' yr' : ' yrs');
+    case 'months': return v == null ? '—' : trim(v) + ' mo';
+    case 'yearFromNow': return v === 0 ? 'Now' : f.yearLabel(v);
+    case 'monthFromNow': return v === 0 ? 'Now' : f.monthLabel(v);
+    default: return v == null ? '—' : f.num(v);
+  }
+};
+
+/* ---------- state ---------- */
+const charts = S.charts?.length ? S.charts : [{ id: 'chart', title: 'Chart', ...S.chart, kind: S.chart?.kind || 'metric' }];
+const mainChart = charts[0];
+const state = { v: {}, view: mainChart.id, chart: mainChart.id, pins: new Map(), transposedTables: new Set(), picks: {}, weights: {}, drag: null, frozen: null, cursor: null };
+const chartFor = () => charts.find((c) => c.id === state.chart) || mainChart;
+S.inputs.forEach((i) => { state.v[i.key] = i.value ?? null; });
+const inputByKey = (k) => S.inputs.find((i) => i.key === k);
+const numeric = (i) => ['money', 'percent', 'years', 'months', 'number'].includes(i.unit);
+const missing = () => S.inputs.filter((i) => i.role === 'personal' && numeric(i) && state.v[i.key] == null && i.required !== false);
+const views = () => {
+  const requested = S.views || ['chart', 'table'];
+  const extras = [...new Set([...requested.filter((v) => v === 'list' || v === 'table'), 'table'])];
+  const chartViews = charts.filter((c) => c.kind !== 'metric').map((c) => ({ id: c.id, label: c.title || 'Chart' }));
+  const secondary = extras.filter((id) => id !== 'table' || chartViews.length || S.table);
+  return [...chartViews, ...secondary.map((id) => ({ id, label: id === 'list' ? 'List' : 'Table' }))];
+};
+let R = null;
+const run = () => {
+  if (missing().length) { R = null; return; }
+  try { R = S.compute.call(S, { ...state.v, _picks: state.picks, _weights: state.weights }); }
+  catch (e) { console.error(e); R = null; toast('Couldn’t calculate with these inputs'); }
+};
+const setVal = (k, val, quiet) => {
+  const i = inputByKey(k);
+  if (i && numeric(i) && val != null) { if (i.min != null) val = Math.max(i.min, val); if (i.max != null) val = Math.min(i.max, val); }
+  state.v[k] = val; run(); update(quiet ? k : null);
+};
+let toastT; const toast = (t) => { const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => (el.style.opacity = 0), 1600); };
+
+/* ---------- static shell ---------- */
+const imp = (n) => S.inputs.filter((i) => (i.importance ?? 2) === n);
+const choiceInputs = S.inputs.filter((i) => i.unit === 'choice' && i.key !== S.lever);
+const toggles = S.inputs.filter((i) => i.unit === 'toggle');
+const splits = S.inputs.filter((i) => i.unit === 'split');
+const fields = S.inputs.filter((i) => numeric(i) && i.key !== S.lever);
+$('#app').innerHTML = `
+<header class="top"><div>${S.eyebrow ? `<div class="eyebrow">${esc(S.eyebrow)}</div>` : ''}<h1>${esc(S.title)}</h1></div>
+ <div class="asof">${S.asOf ? 'As of ' + esc(asOf.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</div></header>
+<div class="grid">
+ <section class="panel stack" aria-label="Answer and chart">
+  <div class="hero" id="hero" aria-live="polite"></div>
+  ${splits.map((i) => `<div class="stack" style="gap:6px"><div class="bar"><b style="font-size:13.5px">${esc(i.label)}</b><span class="legend" id="splitlegend-${i.key}"></span></div><div class="split" id="split-${i.key}"></div>${i.presets ? `<div class="chips" id="presets-${i.key}">${i.presets.map((p, n) => `<button type="button" data-preset="${i.key}" data-n="${n}">${esc(p.label)}</button>`).join('')}</div>` : ''}</div>`).join('')}
+  <div class="bar">
+   ${views().length > 1 ? `<div class="seg" role="group" aria-label="View">${views().map(({ id, label }) => `<button type="button" data-view="${esc(id)}">${esc(label)}</button>`).join('')}</div>` : '<span></span>'}
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    ${toggles.map((i) => `<button type="button" class="switch" role="switch" data-toggle="${i.key}">${esc(i.label)}<span class="t"></span></button>`).join('')}
+    ${charts.some((c) => ['band', 'line', 'area'].includes(c.kind)) ? '<button type="button" class="btn" id="pin" aria-pressed="false">Pin to compare</button>' : ''}
+   </div>
+  </div>
+  <div id="viewbox"></div>
+  <div class="caption" id="caption"></div>
+  ${choiceInputs.map((i) => `<div class="bar"><span style="font-size:13.5px;font-weight:550;color:var(--ink2)">${esc(i.label)}</span><div class="seg" role="group" aria-label="${esc(i.label)}">${i.options.map((o) => `<button type="button" data-choice="${i.key}" data-val="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div></div>`).join('')}
+  ${S.lever && inputByKey(S.lever) ? `<div class="lever"><label for="lever"><span>${esc(inputByKey(S.lever).label)} <b class="num" id="leverval"></b></span><span class="mk" id="levermk"></span></label><div class="rangewrap"><input type="range" id="lever" min="${inputByKey(S.lever).min}" max="${inputByKey(S.lever).max}" step="${inputByKey(S.lever).step || 1}"><div class="marker" id="marker" hidden></div></div></div>` : ''}
+ </section>
+ <aside class="stack">
+  <section class="panel stack" aria-label="Your inputs"><h2>Your numbers</h2><div class="inputs">${fields.map((i) => `<label class="field" data-field="${i.key}"><span>${esc(i.label)}</span><input inputmode="decimal" data-input="${i.key}" placeholder="Add" aria-label="${esc(i.label)}">${i.role !== 'personal' ? `<i>${esc(i.note || (i.role === 'public' ? 'researched' : 'assumed'))}</i>` : ''}</label>`).join('')}</div></section>
+  <section class="panel stack" id="cardsbox" hidden><h2>${esc(S.cardsTitle || 'Ways to change the result')}</h2><div class="cards" id="cards"></div><div class="caption">Tap one to try it. The previous plan stays on the chart as a dashed line.</div></section>
+  <section class="panel stack">
+   ${S.method || S.formula ? `<details><summary>How this is worked out</summary><div class="prose">${S.method ? `<p style="margin:0">${esc(S.method)}</p>` : ''}${S.formula ? `<div class="formula">${esc(S.formula)}</div>` : ''}${S.excludes?.length ? `<p style="margin:0;color:var(--ink2);font-size:13px">Not included: ${esc(S.excludes.join(' · '))}.</p>` : ''}</div></details>` : ''}
+   ${S.sources?.length ? `<details open><summary>Sources</summary><ul class="sources">${S.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <small>· checked ${esc(s.date)}</small></li>`).join('')}</ul></details>` : ''}
+   ${S.followUps?.length ? `<div class="stack" style="gap:8px"><h2>Ask next</h2><div class="chips">${S.followUps.map((q) => `<button type="button" data-copy="${esc(q)}">${esc(q)}</button>`).join('')}</div><div class="caption">Tap to copy, then paste it in your chat and the canvas updates.</div></div>` : ''}
+  </section>
+ </aside>
+</div>
+<footer class="foot">${S.disclaimer ? `<p>${esc(S.disclaimer)}</p>` : ''}<p>Finance Canvas v${VERSION}</p></footer>`;
+
+/* ---------- dynamic parts ---------- */
+const colorOf = (g) => ({ low: 'var(--b1)', medium: 'var(--b2)', mid: 'var(--b2)', high: 'var(--b3)' }[g] || 'var(--b4)');
+function update(skipKey, animate = true) {
+  // hero
+  const miss = missing();
+  if (!R) {
+    $('#hero').innerHTML = miss.length
+      ? `<div class="missing">Add ${miss.length === 1 ? '1 thing' : miss.length + ' things'} to see your answer</div><div class="sub">Missing: ${esc(miss.map((i) => i.label.toLowerCase()).join(' · '))}</div>`
+      : `<div class="missing">Check the inputs</div>`;
+  } else {
+    const h = S.hero ? S.hero.call(S, R, state.v, f) : {};
+    $('#hero').innerHTML = `<div class="big num">${esc(h.big || '')}</div><div class="sub">${esc(h.sub || '')}${h.verdict ? ` · <span class="tone-${h.tone || 'neutral'}">${esc(h.verdict)}</span>` : ''}</div>`;
+  }
+  // toggles, choices, views
+  document.querySelectorAll('[data-toggle]').forEach((b) => b.setAttribute('aria-checked', String(!!state.v[b.dataset.toggle])));
+  document.querySelectorAll('[data-choice]').forEach((b) => b.setAttribute('aria-pressed', String(String(state.v[b.dataset.choice]) === b.dataset.val)));
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(state.view === b.dataset.view)));
+  // fields
+  document.querySelectorAll('[data-input]').forEach((el) => {
+    const k = el.dataset.input, i = inputByKey(k), val = state.v[k];
+    el.closest('.field').classList.toggle('blank', val == null && i.role === 'personal');
+    if (document.activeElement !== el && k !== skipKey) el.value = val == null ? '' : (i.unit === 'money' ? symbol + Math.round(val).toLocaleString(locale) : i.unit === 'percent' ? trim(val) + '%' : i.unit === 'years' ? trim(val) + (val === 1 ? ' yr' : ' yrs') : i.unit === 'months' ? trim(val) + ' mo' : String(val));
+  });
+  // lever
+  const L = $('#lever');
+  if (L) {
+    const i = inputByKey(S.lever), val = state.v[S.lever];
+    if (skipKey !== i.key) L.value = val ?? i.min;
+    const p = ((val ?? i.min) - i.min) / (i.max - i.min) * 100;
+    L.style.setProperty('--p', Math.max(0, Math.min(100, p)) + '%');
+    L.setAttribute('aria-valuetext', val == null ? 'Not set' : fmt(val, i.unit, true));
+    $('#leverval').textContent = val == null ? 'Add' : fmt(val, i.unit, true);
+    const mk = R && S.marker ? S.marker.call(S, R, state.v, f) : null, M = $('#marker');
+    if (mk && mk.value >= i.min && mk.value <= i.max) { M.hidden = false; M.style.left = ((mk.value - i.min) / (i.max - i.min) * 100) + '%'; $('#levermk').textContent = mk.label; }
+    else { M.hidden = true; $('#levermk').textContent = mk ? mk.label : ''; }
+  }
+  // splits
+  splits.forEach((i) => drawSplit(i));
+  // cards
+  const cards = R && S.cards ? S.cards.call(S, R, state.v, f) : [];
+  $('#cardsbox').hidden = !cards.length;
+  $('#cards').innerHTML = cards.map((c, n) => `<button type="button" data-card="${n}"><b class="num">${esc(c.title)}</b><small>${esc(c.detail || '')}</small></button>`).join('');
+  $('#cards').onclick = (e) => { const b = e.target.closest('[data-card]'); if (!b) return; const c = cards[+b.dataset.card]; pinNow('Before', canPin(mainChart) ? mainChart : chartFor()); Object.entries(c.set).forEach(([k, val]) => { state.v[k] = val; }); run(); update(); toast('Applied: ' + c.title); };
+  const pinBtn = $('#pin');
+  if (pinBtn) {
+    const c = chartFor(), pin = state.pins.get(c.id);
+    pinBtn.hidden = state.view !== c.id || !canPin(c);
+    pinBtn.setAttribute('aria-pressed', String(!!pin));
+    pinBtn.textContent = pin ? 'Clear ' + pin.label.toLowerCase() : 'Pin to compare';
+  }
+  drawView(animate && !state.drag);
+}
+
+/* ---------- views and chart primitives ---------- */
+const seriesKinds = new Set(['line', 'band', 'area']);
+const canPin = (c) => c && seriesKinds.has(c.kind);
+const slot = (n) => 'var(--b' + (1 + n % 8) + ')';
+const groupSlot = (g) => ({ low: 0, medium: 1, mid: 1, high: 2 }[g]);
+function groupColors(groups) {
+  const names = [...new Set(groups.filter(Boolean))], map = new Map(), occupied = new Set();
+  names.filter((name) => groupSlot(name) != null).forEach((name) => {
+    const index = groupSlot(name);
+    map.set(name, slot(index));
+    occupied.add(index);
+  });
+  for (const name of names) {
+    if (map.has(name)) continue;
+    const index = [0, 1, 2].find((n) => !occupied.has(n));
+    if (index == null) break;
+    map.set(name, slot(index));
+    occupied.add(index);
+  }
+  return map;
+}
+const defaults = {
+  line: 'series', band: 'series', area: 'series', bars: 'bars', scatter: 'items',
+  compare: 'compare', progress: 'progress', waterfall: 'steps', donut: 'slices',
+  sankey: 'flows', timeline: 'events', dumbbell: 'rows'
+};
+function chartData(c) {
+  if (c.from) return R[c.from];
+  if (c.kind === 'sankey') return R.flows || R;
+  if (c.kind === 'bars') return R.bars || R.series;
+  return R[defaults[c.kind]];
+}
+const chartName = (c) => c.title || ({ band: 'Projection', bars: 'Breakdown', metric: 'Result' }[c.kind] || c.kind.charAt(0).toUpperCase() + c.kind.slice(1));
+const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
+const span = (data) => data.reduce(([lo, hi], n) => Number.isFinite(n) ? [Math.min(lo, n), Math.max(hi, n)] : [lo, hi], [Infinity, -Infinity]);
+const scale = ([lo, hi], from, to) => {
+  const at = (v) => from + (v - lo) / (hi - lo) * (to - from);
+  at.invert = (v) => lo + (v - from) / (to - from) * (hi - lo);
+  return at;
+};
+function ticks([lo, hi], count = 4, expand = true) {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) [lo, hi] = [0, 1];
+  if (lo === hi) hi = lo + (Math.abs(lo) * .1 || 1);
+  const raw = (hi - lo) / count, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((n) => n * mag).find((n) => n >= raw);
+  const a = expand ? Math.floor(lo / step + 1e-9) : Math.ceil(lo / step - 1e-9);
+  const b = expand ? Math.ceil(hi / step - 1e-9) : Math.floor(hi / step + 1e-9);
+  const values = Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => +((a + i) * step).toPrecision(10));
+  return { values, domain: expand ? [values[0], values.at(-1)] : [lo, hi] };
+}
+const line = (x1, y1, x2, y2, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${extra}/>`;
+const rect = (x, y, w, h, extra = '') => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" ${extra}/>`;
+const circle = (x, y, r, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" ${extra}/>`;
+const path = (d, extra = '') => `<path d="${d}" ${extra}/>`;
+const stroke = (color) => `fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+const fill = (color) => `fill="${color}"`;
+const polyline = (points) => points.map(([x, y], n) => (n ? 'L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2)).join('');
+const gridLine = 'stroke="var(--line)" stroke-width=".75"';
+const edgeLine = 'stroke="var(--line2)" stroke-width="1"';
+const rule = 'stroke="var(--ink3)" stroke-dasharray="4 4" stroke-width="1"';
+const mobile = () => matchMedia('(max-width: 600px)').matches;
+const hitSize = () => mobile() ? 44 : 24;
+
+function label(p, value, x, y, options = {}) {
+  if (value == null || value === '') return;
+  const { anchor = 'start', className = '', shifts = [0], min = 3, max = p.W - 3, trim = false, fit = false, note = false, owner, variants } = options;
+  p.labels.push({ value: String(value), x, y, anchor, className, shifts, min, max, trim, fit, note, owner, variants });
+}
+function filledMarks(svg) {
+  return [...svg.querySelectorAll('path, rect, circle, ellipse, polygon')].flatMap((shape) => {
+    const css = getComputedStyle(shape);
+    if (css.fill === 'none' || css.fill === 'transparent' || css.fill === 'rgba(0, 0, 0, 0)' ||
+        Number(css.fillOpacity) === 0 || Number(css.opacity) === 0) return [];
+    const box = shape.getBBox();
+    return box.width && box.height ? [{ shape, box }] : [];
+  });
+}
+function filledOverlap(labelBox, markBox, shape, limit) {
+  const left = Math.max(labelBox.x, markBox.x), top = Math.max(labelBox.y, markBox.y);
+  const width = Math.min(labelBox.x + labelBox.width, markBox.x + markBox.width) - left;
+  const height = Math.min(labelBox.y + labelBox.height, markBox.y + markBox.height) - top;
+  const share = width * height / (labelBox.width * labelBox.height);
+  if (width <= 0 || height <= 0 || share <= limit) return false;
+  if (!shape) return true;
+  let inside = 0;
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 5; x++) {
+      if (shape.isPointInFill(new DOMPoint(left + (x + .5) * width / 5, top + (y + .5) * height / 5))) inside++;
+    }
+  }
+  return share * inside / 25 > limit;
+}
+
+function placeLabels(p) {
+  const taken = [], marks = filledMarks(p.svg).concat(p.obstacles);
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  group.setAttribute('pointer-events', 'none');
+  p.svg.append(group);
+  for (const l of p.labels) {
+    const node = document.createElementNS(group.namespaceURI, 'text');
+    node.setAttribute('class', l.className);
+    if (l.owner != null) node.dataset.markOwner = l.owner;
+    group.append(node);
+    let placed = false;
+    const choices = l.variants || [{ text: l.value, x: l.x, min: l.min, max: l.max, anchor: l.anchor }];
+    for (const item of choices) {
+      const { x, min, max, anchor } = item;
+      node.setAttribute('text-anchor', anchor);
+      for (const shift of l.shifts) {
+        const baseline = l.y + shift;
+        node.setAttribute('x', x);
+        node.setAttribute('y', baseline);
+        node.textContent = item.text || '';
+        if (item.lines) {
+          item.lines.forEach((piece, i) => {
+            const part = document.createElementNS(group.namespaceURI, 'tspan');
+            part.setAttribute('x', x);
+            part.setAttribute('dy', i ? 13 : 0);
+            part.textContent = piece;
+            node.append(part);
+          });
+        }
+        let b = node.getBBox();
+        if (l.trim) {
+          const available = l.fit ? max - min : anchor === 'end' ? x - min : anchor === 'middle' ? 2 * Math.min(x - min, max - x) : max - x;
+          if (b.width > available && available > 12) {
+            let chars = Math.floor(l.value.length * available / b.width);
+            do {
+              node.textContent = l.value.slice(0, --chars).trimEnd() + '…';
+              b = node.getBBox();
+            } while (chars > 1 && b.width > available);
+          }
+        }
+        const fitted = x + clamp(b.x, min, max - b.width) - b.x;
+        node.setAttribute('x', fitted);
+        node.querySelectorAll('tspan').forEach((part) => part.setAttribute('x', fitted));
+        b = node.getBBox();
+        const blocked = marks.some(({ shape, box }) =>
+          !(l.owner != null && shape?.closest('[data-hit]')?.dataset.hit === String(l.owner)) && filledOverlap(b, box, shape, Math.min(.12, 3 / (b.width * b.height))));
+        if (b.x < min - .1 || b.x + b.width > max + .1 || b.y < 1 || b.y + b.height > p.H - 1 || blocked ||
+            taken.some((a) => b.x < a.x + a.width + 4 && b.x + b.width + 4 > a.x && b.y < a.y + a.height + 3 && b.y + b.height + 3 > a.y)) continue;
+        taken.push(b);
+        if (l.note && node.textContent === l.value) p.visibleNotes.add(l.value);
+        placed = true;
+        break;
+      }
+      if (placed) break;
+    }
+    if (!placed) node.remove();
+  }
+}
+
+function endLabel(p, series, x, y, l, t, b) {
+  const right = { x: x + 6, min: x + 5, max: p.W - 2, anchor: 'start' };
+  const inside = { x: x - 8, min: l, max: x - 7, anchor: 'end' };
+  const variants = [{ ...right, text: series.label }];
+  if (series.short) variants.push({ ...right, text: series.short });
+  variants.push({ ...inside, text: series.label });
+  if (series.short) variants.push({ ...inside, text: series.short });
+  const words = series.label.trim().split(/\s+/);
+  if (words.length > 1) {
+    const breaks = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+    const lines = breaks.reduce((best, pair) => Math.max(...pair.map((s) => s.length)) < Math.max(...best.map((s) => s.length)) ? pair : best);
+    variants.push({ ...right, lines }, { ...inside, lines });
+  }
+  label(p, series.label, x, clamp(y + 4, t + 12, b - 4), { shifts: [0, -15, 15, -30, 30], className: 'direct line-end', variants });
+}
+
+function panel(host, c, h = 0) {
+  const wrap = document.createElement('div');
+  wrap.className = 'chartbox';
+  if (h) {
+    const compact = c.kind === 'compare' || c.kind === 'dumbbell';
+    if (compact) wrap.classList.add('compact');
+    wrap.style.height = Math.max(compact ? 160 : 220, h) + 'px';
+  }
+  wrap.innerHTML = '<svg role="img"></svg><div class="tip" role="status"></div>';
+  host.append(wrap);
+  const p = {
+    c, wrap, svg: $('svg', wrap), tip: $('.tip', wrap),
+    W: wrap.clientWidth, H: wrap.clientHeight, grid: '', marks: '', overlay: '',
+    labels: [], obstacles: [], hits: [], legend: [], notes: [], visibleNotes: new Set(), rows: [], columns: []
+  };
+  p.svg.setAttribute('viewBox', `0 0 ${p.W} ${p.H}`);
+  return p;
+}
+
+function axes(p, xDomain, ys, opts = {}) {
+  const b = { l: 55, r: p.W - (opts.endLabels ? 66 : 12), t: opts.top || 16, b: p.H - (opts.bottom || 32) };
+  const yTicks = ticks(ys, 4, !opts.fixedY);
+  const X = scale(xDomain, b.l, b.r), Y = scale(yTicks.domain, b.b, b.t);
+  p.plot = { ...b, X, Y, xDomain, yDomain: yTicks.domain };
+  for (const v of yTicks.values) {
+    p.grid += line(b.l, Y(v), b.r, Y(v), v === 0 ? edgeLine : gridLine);
+    label(p, fmt(v, opts.yUnit || p.c.unit), b.l - 7, Y(v) + 4, { anchor: 'end', max: b.l - 5 });
+  }
+  if (opts.showX !== false) {
+    const values = opts.xTicks || ticks(xDomain, Math.max(3, (b.r - b.l) / 75), false).values;
+    values.forEach((v) => label(p, (opts.xLabel || ((x) => fmt(x, p.c.xFormat)))(v), X(v), b.b + 23, { anchor: 'middle' }));
+  }
+  return p.plot;
+}
+
+function mark(p, visible, x, y, title, rows, action, hit = '', region = null) {
+  const id = p.hits.push({ x, y, title, rows, action, region }) - 1;
+  const target = hit || circle(x, y, hitSize() / 2, 'fill="transparent"');
+  return `<g class="mark" data-hit="${id}" ${action ? 'data-action="true"' : ''} aria-label="${esc([title, ...rows].join('. '))}">${target}${visible}<title>${esc([title, ...rows].join(' · '))}</title></g>`;
+}
+
+function showTip(p, x, y, title, rows) {
+  p.tip.innerHTML = `<b>${esc(title)}</b>${rows.map((row) => `<div>${esc(row)}</div>`).join('')}`;
+  p.tip.style.display = 'block';
+  p.tip.style.left = clamp(x + 12, 0, p.W - p.tip.offsetWidth) + 'px';
+  p.tip.style.top = clamp(y - 14, 2, p.H - p.tip.offsetHeight - 2) + 'px';
+}
+
+function column(key, label, unit) { return { key, label, unit }; }
+function legendMarkup(entries) {
+  return entries.length ? `<span class="legend">${entries.map(({ label, color }) => `<span><i style="background:${esc(color)}"></i>${esc(label)}</span>`).join('')}</span>` : '';
+}
+function tableMarkup(title, rows, columns, id = title) {
+  const headers = columns.map((c) => c.label);
+  const cells = rows.map((r) => columns.map((c) => fmt(r[c.key], c.unit, c.unit === 'money')));
+  const render = (head, body) => `<table><caption class="sr-only">${esc(title)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map((row) => `<tr><th scope="row">${esc(row[0])}</th>${row.slice(1).map((cell) => `<td class="num">${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const regular = render(headers, cells);
+  const canTranspose = columns.length > 4 && cells.length > 0 && cells.length + 1 < columns.length;
+  if (!canTranspose) return `<div class="tablebox" tabindex="0">${regular}</div>`;
+  const transposed = render(['Measure', ...cells.map((r) => r[0])], headers.slice(1).map((h, i) => [h, ...cells.map((r) => r[i + 1])]));
+  const rotated = matchMedia('(max-width: 479px)').matches && state.transposedTables.has(id);
+  return `<div class="table-layout"><button class="btn" type="button" data-transpose="${esc(id)}" aria-pressed="${rotated}">Transpose table</button>
+    <div class="tablebox" tabindex="0">${rotated ? transposed : regular}</div><template>${rotated ? regular : transposed}</template></div>`;
+}
+
+function fallback(p) {
+  const t = p.c.table || (p.c === mainChart && S.table);
+  const rows = t ? (R[t.from || p.c.from || defaults[p.c.kind]] || p.rows) : p.rows;
+  if (t && Array.isArray(rows)) return tableMarkup(chartName(p.c), rows, t.columns, p.c.id);
+  return tableMarkup(chartName(p.c), p.rows, p.columns.length ? p.columns : [column('label', 'Result')], p.c.id);
+}
+
+function ariaCaption(p) {
+  const first = p.rows[0], last = p.rows.at(-1);
+  const describe = (r) => p.columns.map((c) => r[c.key] == null ? '' : `${c.label} ${fmt(r[c.key], c.unit)}`).filter(Boolean).join(', ');
+  return [
+    p.c.ariaLabel || (p.c === mainChart && S.chartLabel) || chartName(p.c),
+    first ? `${p.rows.length} entries. ${describe(first)}.` : 'No plotted values.',
+    last && last !== first ? `Last entry: ${describe(last)}.` : '',
+    ...p.notes
+  ].filter(Boolean).join(' ');
+}
+
+function annotations(p, c, parent) {
+  if (!p.plot) return;
+  const all = S.annotations?.(R, state.v, f) || [];
+  const { l, r, t, b, X, Y, xDomain, yDomain } = p.plot;
+  const isFirstPanel = !parent || parent.panels[0] === c;
+  const notes = all.filter((note) => note.chart === c.id || (isFirstPanel &&
+    ((parent && note.chart === parent.id) || (!note.chart && (parent || c) === mainChart))));
+  for (const [i, a] of notes.slice(0, 3).entries()) {
+    p.notes.push(a.label);
+    const x = X(a.x);
+    if (!Number.isFinite(x) || a.x < xDomain[0] || a.x > xDomain[1]) continue;
+    const y = a.y == null ? t : clamp(Y(clamp(a.y, ...yDomain)), t, b);
+    if (a.kind === 'range') {
+      const end = clamp(X(a.x2 ?? a.x), l, r);
+      p.grid += rect(Math.min(x, end), t, Math.abs(end - x), b - t, 'fill="var(--b1)" opacity=".12"');
+    } else if (a.kind === 'vline') {
+      p.overlay += line(x, t, x, b, rule);
+    } else {
+      p.overlay += circle(x, y, 4, 'fill="var(--b1)" stroke="var(--card)"');
+    }
+    label(p, a.label, a.kind === 'range' ? (x + clamp(X(a.x2 ?? a.x), l, r)) / 2 : x + 8,
+      a.kind === 'point' ? clamp(y - 9, t + 12, b - 4) : t + 12 + i * 17,
+      { min: l, max: r, shifts: [0, 17, 34, -17, 51, -34], className: 'annotation', trim: true, fit: true, note: true });
+  }
+}
+
+function finish(p, animate) {
+  p.svg.setAttribute('aria-label', ariaCaption(p));
+  p.svg.innerHTML = `${p.grid}<g class="${animate ? 'data-marks entered' : 'data-marks'}">${p.marks}</g>${p.overlay}`;
+  placeLabels(p);
+  const hitAt = (e) => {
+    const hit = p.hits[e.target.closest('[data-hit]')?.dataset.hit];
+    if (!hit?.region) return hit;
+    const plot = p.svg.getBoundingClientRect(), x = e.clientX - plot.left, y = e.clientY - plot.top;
+    const distance = ([l, t, r, b]) => Math.hypot(Math.max(l - x, 0, x - r), Math.max(t - y, 0, y - b));
+    return p.hits.reduce((nearest, h) => h.region && distance(h.region) < distance(nearest.region) ? h : nearest, hit);
+  };
+  p.wrap.addEventListener('pointermove', (e) => {
+    const hit = hitAt(e);
+    if (hit && e.pointerType !== 'touch') showTip(p, hit.x, hit.y, hit.title, hit.rows);
+  });
+  p.wrap.addEventListener('pointerleave', () => { if (!state.drag) p.tip.style.display = 'none'; });
+  p.wrap.addEventListener('click', (e) => {
+    const hit = hitAt(e);
+    if (!hit) return;
+    if (hit.action) hit.action();
+    else showTip(p, hit.x, hit.y, hit.title, hit.rows);
+  });
+}
+
+const renderers = {
+  line: drawSeries, band: drawSeries, area: drawSeries, bars: drawBars,
+  compare: drawCompare, progress: drawProgress, scatter: drawScatter,
+  waterfall: drawWaterfall, sankey: drawSankey, donut: drawDonut,
+  timeline: drawTimeline, dumbbell: drawDumbbell
+};
+function drawView(animate = false) {
+  const box = $('#viewbox'), caption = $('#caption');
+  if (!R) {
+    box.innerHTML = '<div class="chartbox empty-chart">Your result appears here</div>';
+    caption.textContent = '';
+    return;
+  }
+  box.onpointermove = box.onpointerup = box.onpointercancel = null;
+  if (state.view === 'list') return drawList(box);
+  const c = chartFor();
+  if (c.kind === 'metric') {
+    box.innerHTML = state.view === 'table' && S.table
+      ? tableMarkup(c.title, R[S.table.from || 'series'] || [], S.table.columns) : '';
+    caption.textContent = '';
+    return;
+  }
+  const hadFocus = box.contains(document.activeElement) && document.activeElement.matches('.chartbox');
+  const tableOnly = state.view === 'table';
+  const openTables = Array.from(box.querySelectorAll('.chart-tables details'), (d) => d.open);
+  // Keep the outer view box and its pointer capture while recalculating.
+  box.innerHTML = '<div class="chart-stage"></div><div class="chart-tables"></div>';
+  const host = $('.chart-stage', box);
+  box.onclick = null;
+  const panels = c.kind === 'multiples' ? c.panels : [c];
+  const shared = sharedTimeDomain(c, panels);
+  const sharedY = c.kind === 'multiples' && panels.every((child) => child.kind === 'waterfall')
+    ? span([0, ...panels.flatMap((child) => waterfallSteps(chartData(child)).flatMap((d) => [d.base, d.running]))]) : null;
+  const charts = panels.map((child, n) => {
+    if (panels.length > 1) host.insertAdjacentHTML('beforeend', `<h3>${esc(chartName(child))}</h3>`);
+    if (child.kind === 'heatmap') return drawHeatmap(host, child);
+    const data = chartData(child);
+    const h = chartHeight(child, data, host.clientWidth);
+    const p = panel(host, child, h);
+    if (child.kind !== 'metric') renderers[child.kind]?.(p, data, shared, !shared || n === panels.length - 1, sharedY);
+    annotations(p, child, c.kind === 'multiples' ? c : null);
+    return p;
+  });
+  for (const [n, p] of charts.entries()) {
+    finish(p, animate);
+    const legend = legendMarkup(p.legend);
+    if (legend) p.wrap.insertAdjacentHTML('afterend', legend);
+    const table = fallback(p), title = chartName(p.c);
+    $('.chart-tables', box).insertAdjacentHTML('beforeend', tableOnly
+      ? `${charts.length > 1 ? `<h3>${esc(title)}</h3>` : ''}${table}`
+      : `<details${openTables[n] ? ' open' : ''}><summary>Data table${charts.length > 1 ? ' · ' + esc(title) : ''}</summary>${table}</details>`);
+  }
+  if (tableOnly) host.hidden = true;
+  if (shared) bindScrub(host, charts);
+  else charts.filter((p) => p.scrub).forEach((p) => bindScrub(p.wrap, [p]));
+  if (hadFocus && !tableOnly) $('.chartbox[tabindex]', box)?.focus({ preventScroll: true });
+  const hints = [];
+  if (c.reference?.input) hints.push('Drag the ' + (c.reference.label || 'target').toLowerCase() + ' line.');
+  if (c.xHandle) hints.push('Drag the end date.');
+  if (charts.some((p) => p.scrub)) hints.push('Move across the chart or use ←/→ to read values.');
+  if (state.pins.has(c.id)) hints.unshift('Dashed: ' + state.pins.get(c.id).label.toLowerCase() + '.');
+  const defaultCaption = c.kind === 'compare' ? (c.better === 'lower' ? '✓ Marks the lower value.' : '✓ Marks the higher value.') : '';
+  caption.textContent = [c.caption || defaultCaption, ...hints].filter(Boolean).join(' ');
+  const notes = charts.flatMap((p) => p.notes.filter((note) => !p.visibleNotes.has(note)));
+  if (!tableOnly && notes.length) caption.insertAdjacentHTML('beforeend', `<ul class="chart-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`);
+}
+
+function sharedTimeDomain(c, panels) {
+  if (c.kind !== 'multiples' || !panels.every((p) => p.x && (seriesKinds.has(p.kind) || p.kind === 'bars'))) return null;
+  const values = [...new Set(panels.flatMap((p) => dataRows(chartData(p)).map((r) => r[p.x])).filter(Number.isFinite))].sort((a, b) => a - b);
+  if (!values.length) return null;
+  const step = values.length > 1 ? Math.min(...values.slice(1).map((x, i) => x - values[i])) : 1;
+  const pad = panels.some((p) => p.kind === 'bars') ? step / 2 : 0;
+  return [values[0] - pad, Math.max(values.at(-1) + pad, values[0] - pad + step)];
+}
+
+function chartHeight(c, data, width) {
+  if (c.kind === 'compare') return (data?.length || 0) * 48 + 27;
+  if (c.kind === 'dumbbell') return (data?.length || 0) * 38 + 48;
+  if (c.kind === 'timeline') return (data?.length || 0) * 47 + 46;
+  if (c.kind === 'sankey' && width < 500) return 345;
+  if (c.kind === 'waterfall' && width < 390) return 248;
+  return 0;
+}
+
+function seriesDefinitions(c) {
+  if (c.kind === 'area') return (c.areas || []).map((a, i) => ({ ...a, color: slot(i) }));
+  const band = c.kind === 'band' && c.low && c.high;
+  const lines = (c.lines || []).map((l, i) => ({ ...l, color: slot(i + (band ? 1 : 0)) }));
+  return band ? [{ key: c.low, label: c.lowLabel || 'Low', color: slot(0) }, { key: c.high, label: c.highLabel || 'High', color: slot(0) }, ...lines] : lines;
+}
+const dataRows = (data) => Array.isArray(data) ? data : [];
+const value = (r, key) => Number.isFinite(r[key]) ? r[key] : 0;
+const measure = (l, r, unit) => l.label + ' ' + fmt(r[l.key], unit, unit === 'money');
+
+function stackedFields(fields, data) {
+  if (fields.length <= 5) return fields;
+  const weights = new Map(fields.map((field) => [field.key, data.reduce((sum, row) => sum + Math.abs(value(row, field.key)), 0)]));
+  const ranked = fields.slice().sort((a, b) => weights.get(b.key) - weights.get(a.key));
+  const keep = new Set(ranked.slice(0, 4).map((field) => field.key));
+  const remaining = ranked.slice(4).map((field) => field.key);
+  return [
+    ...fields.filter((field) => keep.has(field.key)).map((field, i) => ({ ...field, color: slot(i) })),
+    { label: 'Other', color: slot(4), parts: remaining }
+  ];
+}
+
+function stackValues(row, field) {
+  if (!field.parts) return [value(row, field.key)];
+  const halves = [0, 0];
+  for (const key of field.parts) {
+    const n = value(row, key);
+    halves[n >= 0 ? 0 : 1] += n;
+  }
+  return halves;
+}
+
+function drawSeries(p, source, shared, showX) {
+  const c = p.c, xKey = c.x || 'x', unit = c.unit;
+  const data = dataRows(source).filter((d) => Number.isFinite(d[xKey])).slice().sort((a, b) => a[xKey] - b[xKey]);
+  const defs = seriesDefinitions(c), band = c.kind === 'band' && defs.length >= 2;
+  const ref = c.reference?.input ? state.v[c.reference.input] : R[c.reference?.key];
+  const pin = state.pins.get(c.id), previous = pin?.series || [];
+  const first = data[0]?.[xKey] ?? 0, last = data.at(-1)?.[xKey] ?? 1;
+  const [minX, maxX] = shared || span([first, last, ...previous.map((d) => d[xKey])]);
+  const end = c.xHandle
+    ? Math.min(inputByKey(c.xHandle.input)?.max ?? Infinity, maxX + Math.max(2, Math.ceil((last - first) * .25)))
+    : maxX;
+  const xDomain = state.frozen?.x || shared || [minX, Math.max(minX + 1, maxX, end)];
+  const area = c.kind === 'area', displayed = area ? stackedFields(defs, data) : defs;
+  const positive = data.map(() => 0), negative = data.map(() => 0);
+  const layers = displayed.flatMap((field) => {
+    if (!area) return [{ field }];
+    const parts = field.parts ? [0, 1] : [0];
+    return parts.map((part) => {
+      const values = data.map((row) => stackValues(row, field)[part]);
+      if (part > 0 && !values.some((n) => n !== 0)) return null;
+      const spans = values.map((n, i) => {
+        const base = n < 0 ? negative : positive, start = base[i];
+        base[i] += n;
+        return [start, base[i]];
+      });
+      return { field, spans };
+    }).filter(Boolean);
+  });
+  const ys = area ? [...positive, ...negative] : data.concat(previous).flatMap((d) => defs.map((s) => d[s.key]));
+  const yDomain = state.frozen?.y || span([0, ref, ...ys]);
+  const endLabels = defs.length > 0 && p.W >= 310 && !shared;
+  const { l, r, t, b, X, Y } = axes(p, xDomain, yDomain, { endLabels, showX, fixedY: !!state.frozen, bottom: showX ? 34 : 12 });
+  const points = (arr, k) => arr.filter((d) => Number.isFinite(d[k])).map((d) => [X(d[xKey]), Y(d[k])]);
+  const ribbon = (lower, upper, color, opacity) => {
+    if (!lower.length || !upper.length) return '';
+    return path(polyline(lower) + polyline(upper.slice().reverse()).replace('M', 'L') + 'Z', fill(color) + ` fill-opacity="${opacity}"`);
+  };
+  if (previous.length) {
+    defs.slice(0, band ? 2 : 1).forEach((s) => {
+      p.marks += path(polyline(points(previous, s.key)), stroke('var(--ink3)') + ' stroke-dasharray="4 4"');
+    });
+  }
+  if (band) p.marks += ribbon(points(data, defs[0].key), points(data, defs[1].key), slot(0), .18);
+  const labelled = new Set();
+  layers.forEach(({ field: s, spans }) => {
+    let ends;
+    if (spans) {
+      const bottom = data.map((d, n) => [X(d[xKey]), Y(spans[n][0])]);
+      ends = data.map((d, n) => [X(d[xKey]), Y(spans[n][1])]);
+      p.marks += ribbon(bottom, ends, s.color, .38) + path(polyline(ends), stroke(s.color));
+    } else {
+      ends = points(data, s.key);
+      p.marks += path(polyline(ends), stroke(s.color) + (s.dash ? ' stroke-dasharray="4 4"' : ''));
+      if (ends.length === 1) p.marks += circle(...ends[0], 4, fill(s.color));
+    }
+    if (ends.length) {
+      const [x, y] = ends.at(-1);
+      p.obstacles.push({ box: { x: x - 4, y: y - 4, width: 8, height: 8 } });
+      if (endLabels && labelled.size < 4 && !labelled.has(s)) {
+        endLabel(p, s, x, y, l, t, b);
+        labelled.add(s);
+      }
+    }
+  });
+  p.legend = band ? [{ label: c.bandLabel || 'Low–high range', color: slot(0) }, ...defs.slice(2)] : displayed.length > 1 ? displayed : [];
+  if (ref != null) {
+    p.overlay += line(l, Y(ref), r, Y(ref), rule);
+    if (c.reference.input) {
+      p.overlay += rect(l, Y(ref) - hitSize() / 2, r - l, hitSize(), 'class="ref-target" data-handle="ref" fill="transparent"');
+    }
+    const caption = [c.reference.label, fmt(ref, unit)].filter(Boolean).join(' ');
+    label(p, (c.reference.input ? '↕ ' : '') + caption, r - 3, clamp(Y(ref) - 7, t + 12, b - 4),
+      { anchor: 'end', min: l, max: r, shifts: [0, 19, -16], className: 'annotation' });
+  }
+  if (c.xHandle && data.length) {
+    const x = X(last);
+    p.overlay += line(x, t, x, b, rule) + circle(x, b, 9, 'fill="var(--card)" stroke="var(--accent)" stroke-width="2"')
+      + path(`M${x - 4},${b} h8 m-6,-2 l-2,2 2,2 m4,-4 l2,2 -2,2`, stroke('var(--accent)'))
+      + circle(x, b, hitSize() / 2, 'class="x-target" data-handle="x" fill="transparent"');
+  }
+  p.rows = data;
+  p.columns = [column(xKey, c.xLabel || 'Period', c.xFormat), ...defs.map((s) => column(s.key, s.label, unit))];
+  p.scrub = { values: data.map((d) => d[xKey]), rows: (x) => {
+    const d = data.find((row) => row[xKey] === x);
+    return d ? defs.map((s) => measure(s, d, unit)) : [];
+  }, format: (x) => fmt(x, c.xFormat) };
+}
+
+function bindScrub(host, panels) {
+  const box = $('#viewbox');
+  const values = [...new Set(panels.flatMap((p) => p.scrub?.values || []))].sort((a, b) => a - b);
+  if (!values.length) return;
+  const show = (x, source) => {
+    state.cursor = x;
+    panels.forEach((p) => {
+      if (!p.plot || !p.scrub) return;
+      const { X, t, b } = p.plot;
+      p.svg.querySelector('.scrub')?.remove();
+      p.svg.insertAdjacentHTML('beforeend', line(X(x), t, X(x), b, 'class="scrub" stroke="var(--ink3)" stroke-width="1" pointer-events="none"'));
+      p.tip.style.display = 'none';
+    });
+    const rows = panels.flatMap((p) => {
+      const entries = p.scrub?.rows(x) || [];
+      return panels.length > 1 && entries.length ? [chartName(p.c), ...entries] : entries;
+    });
+    const heading = (source.scrub || panels.find((p) => p.scrub).scrub).format(x);
+    showTip(source, source.plot.X(x), source.plot.t + 16, heading, rows);
+  };
+  const clear = () => {
+    panels.forEach((p) => { p.svg.querySelector('.scrub')?.remove(); p.tip.style.display = 'none'; });
+    state.cursor = null;
+  };
+  const choosePanel = (e) => {
+    const target = e.target.closest('.chartbox');
+    return panels.find((p) => p.wrap === target) || panels.find((p) => {
+      const b = p.wrap.getBoundingClientRect();
+      return e.clientY >= b.top && e.clientY <= b.bottom;
+    }) || panels[0];
+  };
+  const move = (e) => {
+    const p = choosePanel(e);
+    if (!p.plot) return;
+    const bounds = p.svg.getBoundingClientRect(), x = e.clientX - bounds.left, y = e.clientY - bounds.top;
+    const raw = p.plot.X.invert(x);
+    if (state.drag === 'ref' || state.drag === 'x') {
+      const i = inputByKey(state.drag === 'ref' ? p.c.reference.input : p.c.xHandle.input);
+      const n = state.drag === 'ref' ? p.plot.Y.invert(y) : raw;
+      const step = i.step || 1, min = i.min || 0;
+      setVal(i.key, min + Math.round((n - min) / step) * step);
+      return;
+    }
+    if (state.drag !== 'scrub' && (x < p.plot.l || x > p.plot.r || y < p.plot.t || y > p.plot.b)) return;
+    show(values.reduce((a, b) => Math.abs(raw - a) <= Math.abs(raw - b) ? a : b), p);
+  };
+  for (const p of panels) {
+    p.wrap.tabIndex = 0;
+    p.wrap.onkeydown = (e) => {
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!direction) return;
+      const i = values.indexOf(state.cursor);
+      show(values[clamp(i < 0 ? (direction > 0 ? 0 : values.length - 1) : i + direction, 0, values.length - 1)], p);
+      e.preventDefault();
+    };
+  }
+  host.onpointerdown = (e) => {
+    const p = choosePanel(e);
+    if (!e.target.closest('.chartbox')) return;
+    state.drag = e.target.closest('[data-handle]')?.dataset.handle || 'scrub';
+    if (state.drag !== 'scrub') state.frozen = { x: p.plot.xDomain, y: p.plot.yDomain };
+    box.setPointerCapture(e.pointerId);
+    move(e);
+  };
+  box.onpointermove = (e) => {
+    if (state.drag || (e.pointerType === 'mouse' && e.target.closest('.chartbox') && !e.target.closest('[data-hit]'))) move(e);
+  };
+  box.onpointerup = box.onpointercancel = () => {
+    const was = state.drag;
+    state.drag = null;
+    state.frozen = null;
+    if (was && was !== 'scrub') drawView();
+  };
+  host.onpointerleave = () => { if (!state.drag && !host.contains(document.activeElement)) clear(); };
+}
+
+function drawBars(p, source, shared, showX) {
+  const c = p.c, data = dataRows(source), xKey = c.x || 'x';
+  const numericX = data.length > 0 && data.every((d) => Number.isFinite(d[xKey]));
+  const fields = (c.bars || [{ key: c.y, label: c.yLabel || 'Value' }]).map((field, i) => ({ ...field, color: slot(i) }));
+  const defs = c.stack ? stackedFields(fields, data) : fields;
+  const xValue = (d, i) => numericX ? d[xKey] : i;
+  const xs = data.map(xValue);
+  const nearest = xs.slice().sort((a, b) => a - b).reduce((out, x, i, all) => i && x > all[i - 1] ? Math.min(out, x - all[i - 1]) : out, Infinity);
+  const spacing = Number.isFinite(nearest) ? nearest : 1;
+  const positions = span(xs);
+  const xDomain = shared || (data.length ? [positions[0] - spacing / 2, positions[1] + spacing / 2] : [0, 1]);
+  const bands = data.map((d) => {
+    let plus = 0, minus = 0;
+    return defs.flatMap((field, index) => stackValues(d, field).map((n) => {
+      const base = c.stack ? (n >= 0 ? plus : minus) : 0;
+      if (n >= 0) plus += n;
+      else minus += n;
+      return { n, base, top: base + n, field, index };
+    }));
+  });
+  const ys = span([0, ...bands.flatMap((row) => row.map((s) => s.top))]);
+  const { X, Y, l, r, b } = axes(p, xDomain, ys, { showX: false, bottom: showX ? 34 : 12 });
+  const pitch = Math.abs(X(spacing) - X(0)), width = Math.min(70, pitch * .72), each = c.stack ? width : width / defs.length;
+  const rowTitle = (d, i) => d.label ?? (numericX ? fmt(xValue(d, i), c.xFormat) : String(i + 1));
+  data.forEach((d, i) => {
+    const px = X(xValue(d, i)), left = px - width / 2, title = rowTitle(d, i);
+    bands[i].forEach(({ n, base, top, field, index }) => {
+      const x = left + (c.stack ? 0 : index * each), y1 = Y(base), y2 = Y(top);
+      const w = Math.max(1, each - 2), fullHeight = Math.abs(y2 - y1);
+      const gap = c.stack ? Math.min(2, fullHeight * .35) : 0, h = fullHeight - gap;
+      const y = n >= 0 ? y2 : y1 + gap;
+      if (h === 0) return;
+      const marks = barEnd(x, y, w, h, n >= 0 ? 'top' : 'bottom', field.color);
+      const targetW = Math.max(w, hitSize()), targetH = Math.max(h, hitSize());
+      const extra = rect(x + (w - targetW) / 2, y + (h - targetH) / 2, targetW, targetH, 'fill="transparent"');
+      p.marks += mark(p, marks, x + w / 2, y + h / 2, title, [field.label + ' ' + fmt(n, c.unit, c.unit === 'money')], null, extra, [x, y, x + w, y + h]);
+    });
+    if (showX && !numericX) label(p, title, px, b + 20, { anchor: 'middle', trim: pitch > 27, min: Math.max(l, px - pitch / 2 + 2), max: Math.min(r, px + pitch / 2 - 2) });
+  });
+  if (showX && numericX && data.length) {
+    const range = positions[1] - positions[0], domain = xDomain[1] - xDomain[0];
+    const candidates = range ? ticks(positions, (r - l) * range / (56 * domain), false).values : [positions[0]];
+    for (const x of candidates.length ? candidates : [positions[0]]) {
+      label(p, fmt(x, c.xFormat), X(x), b + 23, { anchor: 'middle', className: 'axis-x' });
+    }
+  }
+  p.rows = data.map((d, i) => ({ ...d, period: rowTitle(d, i) }));
+  p.columns = [column('period', c.xLabel || 'Period'), ...fields.map((s) => column(s.key, s.label, c.unit))];
+  p.legend = defs.length > 1 ? defs : [];
+  if (shared) p.scrub = { values: xs, format: (x) => fmt(x, c.xFormat), rows: (x) => {
+    const i = xs.indexOf(x);
+    return i < 0 ? [] : fields.map((s) => measure(s, data[i], c.unit));
+  } };
+}
+
+function barEnd(x, y, w, h, end, color) {
+  const radius = Math.min(4, w / 2, h / 2);
+  if (end === 'top') return path(`M${x},${y + h} V${y + radius} Q${x},${y} ${x + radius},${y} H${x + w - radius} Q${x + w},${y} ${x + w},${y + radius} V${y + h}Z`, fill(color));
+  return path(`M${x},${y} H${x + w} V${y + h - radius} Q${x + w},${y + h} ${x + w - radius},${y + h} H${x + radius} Q${x},${y + h} ${x},${y + h - radius}Z`, fill(color));
+}
+
+function drawScatter(p, source) {
+  const c = p.c, items = dataRows(source).filter((i) => Number.isFinite(i.x) && Number.isFinite(i.y));
+  const extent = (key) => {
+    const [lo, hi] = span(items.map((i) => i[key])), pad = (hi - lo) * .09 || 1;
+    return [lo - pad, hi + pad];
+  };
+  const xx = ticks(extent('x'), p.W < 480 ? 4 : 6);
+  const { X, Y, l, r, t, b } = axes(p, xx.domain, extent('y'), { bottom: 47, top: 29, xTicks: xx.values, xLabel: (x) => fmt(x, c.xUnit), yUnit: c.yUnit });
+  label(p, c.xLabel, r, p.H - 4, { anchor: 'end' });
+  label(p, c.yLabel, l, 13);
+  const maxSize = Math.max(1, ...items.map((i) => i.size || 0));
+  const groupLabels = new Map((c.legend || []).map((g) => [g.group, g.label]));
+  items.forEach((i) => { if (!groupLabels.has(i.group)) groupLabels.set(i.group, i.groupLabel || i.group || 'Other'); });
+  const colors = groupColors([...groupLabels.keys()]);
+  const color = (g) => colors.get(g) || slot(3);
+  const other = (g) => !colors.has(g);
+  p.legend = [...colors].map(([g, color]) => ({ label: groupLabels.get(g), color }));
+  if (items.some((i) => other(i.group))) p.legend.push({ label: 'Other', color: slot(3) });
+  for (const i of items.slice().sort((a, b) => (+!!a.picked) - (+!!b.picked))) {
+    const x = X(i.x), y = Y(i.y), radius = i.picked ? 6 + 12 * Math.sqrt(Math.max(0, i.size || 0) / maxSize) : 4.5;
+    const hue = color(i.group);
+    const summaries = [fmt(i.x, c.xUnit) + ' · ' + fmt(i.y, c.yUnit), i.sizeLabel || i.tip, i.picked ? 'Picked · tap to remove' : 'Tap to add'].filter(Boolean);
+    p.marks += mark(p, circle(x, y, radius, `fill="${i.picked ? hue : 'var(--card)'}" stroke="${i.picked ? 'var(--card)' : hue}" stroke-width="2"`),
+      x, y, i.label, summaries, () => {
+        state.picks[i.id] = !i.picked;
+        run(); update(); toast((i.picked ? 'Removed ' : 'Added ') + i.label);
+        const next = $('#viewbox .chartbox');
+        if (next && document.activeElement === document.body) next.focus({ preventScroll: true });
+      });
+    if (i.picked) label(p, i.label, x + radius + 5, clamp(y + 4, t + 12, b - 4), { min: l, max: r, shifts: [0, -16, 16, -32], className: 'direct' });
+  }
+  p.rows = items.map((i) => ({ ...i, bucket: other(i.group) ? 'Other' : groupLabels.get(i.group), status: i.picked ? 'Picked' : 'Available' }));
+  p.columns = [column('label', 'Option'), column('x', c.xLabel || 'X', c.xUnit), column('y', c.yLabel || 'Y', c.yUnit), column('bucket', 'Group'), column('status', 'Status'), column('amount', 'Amount', 'money')];
+}
+
+function drawCompare(p, source) {
+  const rows = dataRows(source), c = p.c, l = 9, r = p.W - 10;
+  const best = c.better === 'lower' ? Math.min(...rows.map((d) => d.value)) : Math.max(...rows.map((d) => d.value));
+  const X = scale(ticks(span([0, ...rows.map((d) => d.value)])).domain, l, r);
+  rows.forEach((d, i) => {
+    const y = 22 + i * 48, win = d.value === best && rows.length > 1, x = X(0), end = X(d.value);
+    const amount = fmt(d.value, c.unit, c.unit === 'money');
+    const desc = win ? ['Best value', amount, d.note].filter(Boolean) : [amount, d.note].filter(Boolean);
+    label(p, d.label + (win ? ' ✓' : ''), l, y, { className: 'direct', trim: true, max: r - 92 });
+    label(p, amount, r, y, { anchor: 'end', className: 'direct', min: r - 90 });
+    p.marks += mark(p, rect(Math.min(x, end), y + 8, Math.max(1, Math.abs(end - x)), 11, `rx="4" fill="${slot(win ? 0 : 1)}"`),
+      (x + end) / 2, y + 12, d.label, desc, null, rect(l, y - 12, r - l, hitSize(), 'fill="transparent"'));
+  });
+  p.rows = rows;
+  p.columns = [column('label', 'Option'), column('value', 'Value', c.unit), column('note', 'Note')];
+}
+
+function drawProgress(p, d = {}) {
+  const c = p.c, frac = d.target > 0 ? d.value / d.target : 0, l = 8, r = p.W - 8, y = p.H / 2;
+  const amount = fmt(d.value, c.unit, true), target = fmt(d.target, c.unit, true);
+  p.grid += rect(l, y, r - l, 20, 'rx="10" fill="var(--track)"');
+  p.marks += mark(p, rect(l, y, (r - l) * clamp(frac, 0, 1), 20, `rx="10" fill="${slot(0)}"`),
+    l + (r - l) * clamp(frac, 0, 1) / 2, y + 10, d.label || 'Progress', [amount, 'Target ' + target], null,
+    rect(l, y - (hitSize() - 20) / 2, r - l, hitSize(), 'fill="transparent"'));
+  label(p, (d.label || 'Saved') + ' ' + amount, l, y - 18, { className: 'direct', trim: true });
+  label(p, (d.targetLabel || 'Target') + ' ' + target, r, y + 43, { anchor: 'end', trim: true });
+  label(p, Math.round(frac * 100) + '% of target', l, y + 66);
+  p.rows = [d];
+  p.columns = [column('label', 'Measure'), column('value', 'Value', c.unit), column('target', 'Target', c.unit)];
+}
+
+function waterfallSteps(data) {
+  let running = 0;
+  return dataRows(data).map((s) => {
+    const base = s.total ? 0 : running;
+    running = base + s.value;
+    return { ...s, base, running };
+  });
+}
+function drawWaterfall(p, source, _shared, _showX, sharedY) {
+  const c = p.c, data = waterfallSteps(source);
+  const { X, Y, b } = axes(p, [-.5, Math.max(.5, data.length - .5)],
+    sharedY || span([0, ...data.flatMap((d) => [d.base, d.running])]), { showX: false, bottom: 40 });
+  const pitch = X(1) - X(0), width = Math.min(75, pitch * .62);
+  data.forEach((d, i) => {
+    const x = X(i), y = Math.min(Y(d.base), Y(d.running)), h = Math.abs(Y(d.base) - Y(d.running));
+    const final = d.total && i === data.length - 1;
+    const tone = final || (!d.total && d.value >= 0) ? slot(0) : d.total ? 'var(--ink2)' : slot(1);
+    const w = final ? Math.min(pitch - 4, width * 1.18) : width;
+    const bar = barEnd(x - w / 2, y, w, h, d.value < 0 ? 'bottom' : 'top', tone);
+    const next = data[i + 1];
+    if (next && (!next.total || next.value === d.running)) {
+      p.grid += line(x + w / 2, Y(d.running), X(i + 1) - width / 2, Y(d.running), rule);
+    }
+    const targetW = Math.max(w, hitSize()), targetH = Math.max(h, hitSize());
+    p.marks += mark(p, bar, x, y + h / 2, d.label,
+      [fmt(d.value, c.unit, true), 'Running total ' + fmt(d.running, c.unit, true)], null,
+      rect(x - targetW / 2, y + (h - targetH) / 2, targetW, targetH, 'fill="transparent"'),
+      [x - w / 2, y, x + w / 2, y + h]);
+    label(p, d.shortLabel || d.label, x, b + 20, {
+      anchor: 'middle', min: x - pitch * (final ? .65 : .5) + 2, max: final ? p.W - 3 : x + pitch / 2 - 2,
+      trim: !final, className: final ? 'direct' : ''
+    });
+    if (final || pitch > 49) label(p, fmt(d.value, c.unit), x, clamp(y - 6, 14, b - 4),
+      { anchor: 'middle', min: final ? x - pitch : x - pitch / 2 + 2, max: final ? p.W - 2 : x + pitch / 2 - 2,
+        shifts: final ? [0, -15, -30, 16] : [0], className: 'direct' });
+  });
+  p.legend = [
+    ...(data.slice(0, -1).some((d) => d.total) ? [{ label: 'Total or subtotal', color: 'var(--ink2)' }] : []),
+    ...(data.some((d) => !d.total && d.value < 0) ? [{ label: 'Decrease', color: slot(1) }] : []),
+    ...(data.some((d) => !d.total && d.value >= 0) ? [{ label: 'Increase', color: slot(0) }] : []),
+    ...(data.at(-1)?.total ? [{ label: 'Final total', color: slot(0) }] : [])
+  ];
+  p.rows = data;
+  p.columns = [column('label', 'Step'), column('value', 'Amount', c.unit), column('running', 'Running total', c.unit)];
+}
+
+function drawDumbbell(p, source) {
+  const c = p.c, rows = dataRows(source), l = 18, r = p.W - 25, bottom = p.H - 30;
+  const ends = ticks(span([0, ...rows.flatMap((d) => [d.a, d.b])]), p.W < 400 ? 3 : 5);
+  const X = scale(ends.domain, l, r), a = c.aLabel || 'Before', b = c.bLabel || 'After';
+  ends.values.forEach((v) => {
+    p.grid += line(X(v), 21, X(v), bottom, gridLine);
+    label(p, fmt(v, c.unit), X(v), bottom + 18, { anchor: 'middle' });
+  });
+  rows.forEach((d, i) => {
+    const y = i * 38 + 33, ax = X(d.a), bx = X(d.b);
+    label(p, d.label, l, y - 13, { className: 'direct', trim: true });
+    p.marks += line(ax, y, bx, y, edgeLine);
+    const desc = [a + ' ' + fmt(d.a, c.unit, true), b + ' ' + fmt(d.b, c.unit, true)];
+    p.marks += mark(p, circle(ax, y, 5.5, fill(slot(0))), ax, y, d.label, desc);
+    p.marks += mark(p, circle(bx, y, 4.5, `fill="${slot(1)}" stroke="var(--card)" stroke-width="1.5"`), bx, y, d.label, desc);
+  });
+  p.legend = [{ label: a, color: slot(0) }, { label: b, color: slot(1) }];
+  p.rows = rows;
+  p.columns = [column('label', 'Category'), column('a', a, c.unit), column('b', b, c.unit)];
+}
+
+function timelineX(x) { return typeof x === 'string' ? Date.parse(x) / 86400000 : x; }
+function drawTimeline(p, source) {
+  const c = p.c;
+  const items = dataRows(source).filter((e) => Number.isFinite(timelineX(e.x))).slice().sort((a, b) => timelineX(a.x) - timelineX(b.x));
+  const [lo, hi] = span(items.map((d) => timelineX(d.x)));
+  const X = scale(items.length ? [lo, Math.max(hi, lo + 1)] : [0, 1], 19, p.W - 18);
+  const timeLabel = (e) => typeof e.x === 'string'
+    ? new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(e.x))
+    : fmt(e.x, c.xFormat);
+  const groups = [...new Set(items.map((e) => e.group).filter(Boolean))];
+  const baseline = p.H - 32;
+  p.grid += line(19, baseline, p.W - 18, baseline, edgeLine);
+  items.forEach((e, i) => {
+    const x = X(timelineX(e.x)), y = 35 + i * 47, date = timeLabel(e), amount = e.amount == null ? '' : fmt(e.amount, c.unit || 'money', true);
+    const color = slot(Math.max(0, groups.indexOf(e.group)));
+    p.grid += line(x, y, x, baseline, rule);
+    p.marks += mark(p, circle(x, y, 5, fill(color)), x, y, e.label, [date, amount, e.group].filter(Boolean));
+    const anchor = x > p.W / 2 ? 'end' : 'start', textX = x + (anchor === 'end' ? -10 : 10);
+    label(p, e.label, textX, y - 1, { anchor, className: 'direct', trim: true });
+    label(p, date + (amount ? ' · ' + fmt(e.amount, c.unit || 'money') : ''), textX, y + 14, { anchor, trim: true });
+  });
+  p.legend = groups.length > 1 ? groups.map((g, i) => ({ label: g, color: slot(i) })) : [];
+  p.rows = items.map((e) => ({ ...e, date: typeof e.x === 'string' ? e.x : timeLabel(e) }));
+  p.columns = [column('date', 'Date'), column('label', 'Event'), column('amount', 'Amount', c.unit || 'money'), column('group', 'Group')];
+}
+
+function drawDonut(p, source) {
+  const c = p.c, sourceRows = dataRows(source).filter((s) => s.value > 0 || s.target > 0);
+  const group = (s) => s.group || s.label;
+  const colors = groupColors(sourceRows.filter((s) => s.label !== 'Other').map(group));
+  const display = sourceRows.filter((s) => s.label !== 'Other' && colors.has(group(s))).slice(0, 6);
+  const colorFor = (s) => colors.get(group(s)) || slot(3);
+  const overflow = sourceRows.filter((s) => !display.includes(s));
+  if (overflow.length) display.push({
+    label: 'Other', value: overflow.reduce((sum, s) => sum + (s.value || 0), 0),
+    target: overflow.some((s) => s.target != null) ? overflow.reduce((sum, s) => sum + (s.target || 0), 0) : undefined
+  });
+  const total = display.reduce((sum, s) => sum + Math.max(0, s.value || 0), 0);
+  const targetTotal = display.reduce((sum, s) => sum + Math.max(0, s.target || 0), 0);
+  const cx = p.W / 2, cy = p.H / 2, r = Math.min(p.W, p.H) / 2 - 25;
+  const point = (a, radius) => [cx + radius * Math.sin(a), cy - radius * Math.cos(a)];
+  const ring = (radius, width, key, sum) => {
+    let angle = 0;
+    for (const s of display) {
+      const n = Math.max(0, s[key] || 0);
+      if (!n || !sum) continue;
+      const next = angle + 2 * Math.PI * n / sum, gap = Math.min(.022, (next - angle) / 5);
+      const start = point(angle + gap, radius), end = point(next - gap, radius);
+      const d = `M${start.join(',')} A${radius},${radius} 0 ${next - angle > Math.PI ? 1 : 0} 1 ${end.join(',')}`;
+      const color = colorFor(s);
+      const [x, y] = point((next + angle) / 2, radius);
+      const detail = [fmt(n, key === 'target' ? (c.targetUnit || c.unit) : c.unit, true), Math.round(n / sum * 100) + '% of ' + (key === 'target' ? 'target' : 'allocation')];
+      p.marks += mark(p, path(d, `fill="none" stroke="${color}" stroke-width="${width}"${key === 'target' ? ' opacity=".72"' : ''}`),
+        x, y, s.label, detail, null, path(d, `fill="none" stroke="transparent" stroke-width="${Math.max(hitSize(), width)}"`));
+      angle = next;
+    }
+  };
+  if (targetTotal) ring(r, 8, 'target', targetTotal);
+  ring(r - (targetTotal ? 24 : 7), 20, 'value', total);
+  if (!total) p.grid += circle(cx, cy, r - 7, 'fill="none" stroke="var(--track)" stroke-width="20"');
+  label(p, fmt(total, c.unit), cx, cy + 2, { anchor: 'middle', className: 'donut-total' });
+  label(p, c.totalLabel || 'Total', cx, cy + 23, { anchor: 'middle' });
+  p.legend = display.map((s) => ({ label: s.label, color: colorFor(s) }));
+  p.rows = display;
+  p.columns = [column('label', 'Allocation'), column('value', 'Actual', c.unit)];
+  if (targetTotal) p.columns.push(column('target', 'Target ring', c.targetUnit || c.unit));
+}
+
+function foldFlows(input) {
+  const original = new Map((input?.nodes || []).map((n) => [n.id, { ...n, depth: 0 }]));
+  const valid = (input?.links || []).filter((e) => original.has(e.from) && original.has(e.to) && e.from !== e.to && Number.isFinite(e.value) && e.value > 0);
+  // Longest forward path, capped at the three displayed levels.
+  for (let pass = 0; pass < original.size; pass++) {
+    let changed = false;
+    for (const e of valid) {
+      const a = original.get(e.from), b = original.get(e.to), depth = Math.min(2, a.depth + 1);
+      if (depth > b.depth) { b.depth = depth; changed = true; }
+    }
+    if (!changed) break;
+  }
+  const forward = valid.filter((e) => original.get(e.from).depth < original.get(e.to).depth);
+  const totals = new Map();
+  for (const e of forward) {
+    for (const id of [e.from, e.to]) totals.set(id, (totals.get(id) || 0) + e.value);
+  }
+  const ids = new Map(), nodes = [];
+  const layers = [0, 1, 2].map((depth) => [...original.values()].filter((n) => n.depth === depth && totals.has(n.id)).sort((a, b) => totals.get(b.id) - totals.get(a.id)));
+  const big = layers.flat().length > 14;
+  layers.forEach((layer, depth) => {
+    const keep = big ? layer.slice(0, (depth === 2 ? 6 : 4) - (layer.length > (depth === 2 ? 6 : 4) ? 1 : 0)) : layer;
+    keep.forEach((n) => { ids.set(n.id, nodes.length); nodes.push(n); });
+    if (layer.length > keep.length) {
+      layer.slice(keep.length).forEach((n) => ids.set(n.id, nodes.length));
+      nodes.push({ label: 'Other', depth });
+    }
+  });
+  const edges = new Map();
+  forward.forEach((e) => {
+    const a = ids.get(e.from), b = ids.get(e.to), key = a + '→' + b;
+    const prior = edges.get(key);
+    edges.set(key, { a, b, value: (prior?.value || 0) + e.value });
+  });
+  return { nodes, edges: [...edges.values()] };
+}
+
+function drawSankey(p, source) {
+  const c = p.c, { nodes, edges } = foldFlows(source);
+  const vertical = p.W < 500, depth = Math.max(1, ...nodes.map((n) => n.depth)), breadth = vertical ? p.W : p.H;
+  const layers = Array.from({ length: depth + 1 }, (_, i) => nodes.map((n, id) => ({ ...n, id, weight: 0 })).filter((n) => n.depth === i));
+  const incoming = nodes.map(() => 0), outgoing = incoming.slice(), mapped = [];
+  edges.forEach((e) => { incoming[e.b] += e.value; outgoing[e.a] += e.value; });
+  // Node heights use a shared scale. Within each layer each node owns its inbound and outbound bands.
+  layers.flat().forEach((n) => { n.weight = Math.max(incoming[n.id], outgoing[n.id]); mapped[n.id] = n; });
+  // Put children near their parents to reduce crossed bands.
+  const order = new Map(layers[0].map((n, i) => [n.id, i]));
+  for (const layer of layers.slice(1)) {
+    const center = (node) => {
+      const sources = edges.filter((e) => e.b === node.id);
+      const sum = sources.reduce((a, e) => a + e.value, 0);
+      return sum ? sources.reduce((a, e) => a + e.value * order.get(e.a), 0) / sum : 0;
+    };
+    layer.sort((a, b) => center(a) - center(b));
+    layer.forEach((n, i) => order.set(n.id, i));
+  }
+  const gap = vertical ? 9 : 13, margin = vertical ? 12 : 16, nodeSize = 12;
+  const side = (i) => vertical ? 36 + i / depth * (p.H - 86) : 10 + i / depth * (p.W - 22);
+  const factor = Math.min(...layers.filter((l) => l.length).map((l) => (breadth - margin * 2 - gap * (l.length - 1)) / l.reduce((s, n) => s + n.weight, 0)));
+  layers.forEach((layer) => {
+    const used = layer.reduce((s, n) => s + n.weight * factor, 0) + Math.max(0, layer.length - 1) * gap;
+    let cursor = (breadth - used) / 2;
+    layer.forEach((n, i) => {
+      n.start = cursor;
+      n.size = n.weight * factor;
+      n.color = slot(n.depth === 0 ? 0 : (n.depth === 1 ? i : i + 1));
+      n.input = cursor + (n.weight - incoming[n.id]) * factor / 2;
+      n.output = cursor + (n.weight - outgoing[n.id]) * factor / 2;
+      cursor += n.size + gap;
+    });
+  });
+  const coord = (d, s) => vertical ? [s, d] : [d, s];
+  const linked = edges.slice().sort((a, b) => mapped[a.a].start - mapped[b.a].start || mapped[a.b].start - mapped[b.b].start);
+  for (const e of linked) {
+    const a = mapped[e.a], b = mapped[e.b], amount = e.value * factor, x1 = side(a.depth) + nodeSize, x2 = side(b.depth), middle = (x1 + x2) / 2;
+    const y1 = a.output + amount / 2, y2 = b.input + amount / 2;
+    const d = `M${coord(x1, y1)} C${coord(middle, y1)} ${coord(middle, y2)} ${coord(x2, y2)}`;
+    p.marks += path(d, `fill="none" stroke="${a.color}" stroke-width="${amount}" opacity=".27"`);
+    a.output += amount;
+    b.input += amount;
+  }
+  for (const n of mapped) {
+    const [x, y] = coord(side(n.depth), n.start);
+    const w = vertical ? n.size : nodeSize, h = vertical ? nodeSize : n.size;
+    const interest = n.depth === 0 ? edges.filter((e) => e.a === n.id).map((e) => [mapped[e.b].label, e.value])
+      : edges.filter((e) => e.b === n.id).map((e) => [mapped[e.a].label, e.value]);
+    const summary = [fmt(n.weight, c.unit || 'money', true), ...interest.map(([s, v]) => s + ' ' + fmt(v, c.unit || 'money'))];
+    const extra = rect(x + Math.min(0, (w - hitSize()) / 2), y + Math.min(0, (h - hitSize()) / 2), Math.max(w, hitSize()), Math.max(h, hitSize()), 'fill="transparent"');
+    p.marks += mark(p, rect(x, y, w, h, `rx="3" fill="${n.color}"`), x + w / 2, y + h / 2, n.label, summary, null, extra);
+    if (vertical) {
+      label(p, n.label, x + w / 2, y - 10, { anchor: 'middle', shifts: [0, -16, 39], className: 'direct' });
+    } else {
+      const end = n.depth === depth;
+      label(p, n.label, end ? x - 7 : x + w + 7, y + h / 2 + 4,
+        { anchor: end ? 'end' : 'start', shifts: [0, -16, 16, -32], className: 'direct', trim: true });
+    }
+  }
+  p.rows = edges.map((e) => ({ from: mapped[e.a].label, to: mapped[e.b].label, value: e.value }));
+  p.columns = [column('from', 'From'), column('to', 'To'), column('value', 'Amount', c.unit || 'money')];
+}
+
+function drawHeatmap(host, c) {
+  const width = host.clientWidth, left = 52, top = 26, xValues = c.x.values.slice(0, 8), yValues = c.y.values.slice(0, 8);
+  const perRow = Math.max(1, Math.floor((width - left - 6) / hitSize()));
+  const columns = Math.min(xValues.length || 1, perRow);
+  const cell = Math.max(hitSize(), Math.min(72, Math.floor((width - left - 6) / columns)));
+  const blocks = Math.max(1, Math.ceil(xValues.length / columns)), blockHeight = top + cell * yValues.length + 35;
+  const p = panel(host, c, blockHeight * blocks + 34), xInput = inputByKey(c.x.input), yInput = inputByKey(c.y.input);
+  const rows = yValues.flatMap((y) => xValues.map((x) => {
+    try {
+      const scenario = { ...state.v, [c.x.input]: x, [c.y.input]: y, _picks: { ...state.picks }, _weights: { ...state.weights } };
+      const extracted = c.value(S.compute.call(S, scenario));
+      const result = typeof extracted === 'number' ? extracted : extracted?.value;
+      return { x, y, result: Number.isFinite(result) ? result : null, capped: !!extracted?.capped };
+    } catch {
+      return { x, y, result: null };
+    }
+  }));
+  const [min, max] = span(rows.map((row) => row.result));
+  const middle = c.center;
+  const magnitude = Math.max(Math.abs(max - middle), Math.abs(min - middle), 1e-9);
+  const paint = (result) => {
+    if (!Number.isFinite(result)) return { color: 'var(--track)', strong: false };
+    if (middle == null) {
+      const weight = Math.round((max === min ? .5 : (result - min) / (max - min)) * 100);
+      return { color: `color-mix(in srgb,#0e3d7e ${weight}%,#cce3fd)`, strong: weight > 52 };
+    }
+    const weight = Math.round(Math.abs(result - middle) / magnitude * 100);
+    return { color: `color-mix(in srgb,${result < middle ? '#0e3d7e' : '#b32443'} ${weight}%,var(--heat-mid))`, strong: weight > 58 };
+  };
+  const select = ({ x, y }) => {
+    state.v[xInput.key] = x;
+    state.v[yInput.key] = y;
+    run(); update();
+    toast('Set ' + xInput.label.toLowerCase() + ' ' + fmt(x, xInput.unit) + ' · ' + fmt(y, yInput.unit));
+  };
+  for (let block = 0; block < blocks; block++) {
+    const y0 = block * blockHeight + top;
+    xValues.slice(block * columns, (block + 1) * columns).forEach((x, n) => {
+      label(p, fmt(x, xInput.unit), left + cell * (n + .5), y0 - 9, { anchor: 'middle', min: left + n * cell, max: left + (n + 1) * cell });
+    });
+    yValues.forEach((v, n) => label(p, fmt(v, yInput.unit), left - 7, y0 + cell * (n + .5) + 4, { anchor: 'end', max: left - 5 }));
+  }
+  const display = (row, full) => fmt(row.result, c.unit, full) + (row.capped && row.result != null ? '+' : '');
+  rows.forEach((row, i) => {
+    const xi = i % xValues.length, yi = Math.floor(i / xValues.length), block = Math.floor(xi / columns);
+    const x = left + (xi % columns) * cell, y = block * blockHeight + top + yi * cell;
+    const selected = row.x === state.v[xInput.key] && row.y === state.v[yInput.key], { color, strong } = paint(row.result);
+    const shape = rect(x + 1, y + 1, cell - 2, cell - 2, `rx="4" fill="${color}"`);
+    const outline = selected ? rect(x + 2, y + 2, cell - 4, cell - 4, 'class="current-cell" rx="4" fill="none" stroke="var(--ink)" stroke-width="2.5"') : '';
+    const desc = [xInput.label + ' ' + fmt(row.x, xInput.unit), yInput.label + ' ' + fmt(row.y, yInput.unit), ...(selected ? ['Current inputs'] : [])];
+    const owner = p.hits.length;
+    p.marks += mark(p, shape + outline, x + cell / 2, y + cell / 2, display(row, true), desc,
+      Number.isFinite(row.result) ? () => select(row) : null, rect(x, y, cell, cell, 'fill="transparent"'));
+    if (cell >= 44) label(p, display(row), x + cell / 2, y + cell / 2 + 4, {
+      anchor: 'middle', min: x + 2, max: x + cell - 2, owner, className: middle == null ? (strong ? 'heat-light' : 'heat-dark') : strong ? 'heat-light' : 'heat-ink'
+    });
+  });
+  label(p, xInput.label + ' × ' + yInput.label, left, p.H - 26, { trim: true });
+  if (rows.length && Number.isFinite(min)) {
+    const steps = middle == null ? [min, max] : [min, middle, max];
+    p.legend = [...new Set(steps)].map((n) => ({
+      label: display({ result: n, capped: rows.some((r) => r.result === n && r.capped) }), color: paint(n).color
+    }));
+  }
+  p.rows = rows.map((row) => ({ ...row, result: display(row, true) }));
+  p.columns = [column('x', xInput.label, xInput.unit), column('y', yInput.label, yInput.unit), column('result', c.valueLabel || 'Result', c.unit)];
+  return p;
+}
+
+function drawList(box) {
+  const items = (R.items || []).slice().sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  box.innerHTML = `<div class="list">${items.map((i, n) => `<div class="row"><span class="rk ${i.picked ? 'on' : ''}">${n + 1}</span><span class="nm"><b>${esc(i.label)}</b> ${i.group ? `<span class="pill" >${esc(i.groupLabel || i.group)}</span>` : ''}<small>${esc(i.why || '')}</small>${i.sources?.length ? `<small>${i.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc(s.title || 'source')}</a> ${esc(s.date || '')}`).join(' · ')}</small>` : ''}</span><span class="amt">${i.picked && i.amount != null ? `<b class="num">${esc(f.money(i.amount, true))}</b>` : ''}<small>${i.picked && S.weights !== false ? `<button type="button" data-w="${esc(i.id)}" aria-label="Change weight of ${esc(i.label)}">${state.weights[i.id] || i.weight || 1}×</button> ` : ''}<button type="button" data-p="${esc(i.id)}">${i.picked ? 'Remove' : 'Add'}</button></small></span></div>`).join('')}</div>`;
+  box.onclick = (e) => { const p = e.target.closest('[data-p]'), w = e.target.closest('[data-w]'); if (p) { const it = items.find((i) => String(i.id) === p.dataset.p); state.picks[it.id] = !it.picked; } else if (w) { const id = w.dataset.w, it = items.find((i) => String(i.id) === id); state.weights[id] = ((state.weights[id] || it.weight || 1) % 3) + 1; } else return; run(); update(); };
+  $('#caption').textContent = S.listCaption || 'Ranked by the rules in “How this is worked out”.';
+}
+
+function drawSplit(i) {
+  const el = $('#split-' + i.key), val = state.v[i.key] || [50, 35, 15], names = i.labels || ['Low', 'Medium', 'High'], groups = ['low', 'medium', 'high'], b0 = val[0], b1 = val[0] + val[1];
+  el.innerHTML = val.map((p, n) => `<div class="s" style="width:${p}%;background:${colorOf(groups[n])}">${p >= 24 ? esc(names[n] + ' ' + p + '%') : p >= 6 ? p + '%' : ''}</div>`).join('') +
+    `<button type="button" class="h" data-h="0" style="left:${b0}%" role="slider" aria-label="Boundary between ${names[0]} and ${names[1]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b0}"></button><button type="button" class="h" data-h="1" style="left:${b1}%" role="slider" aria-label="Boundary between ${names[1]} and ${names[2]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b1}"></button>`;
+  $('#splitlegend-' + i.key).innerHTML = R && R.splitAmounts ? names.map((n, j) => `<span><i style="background:${colorOf(groups[j])}"></i>${esc(n)} <b class="num">${esc(f.money(R.splitAmounts[j]))}</b></span>`).join('') : '';
+  const set = (h, pos) => { let a = val[0], b = val[0] + val[1]; pos = Math.round(Math.max(0, Math.min(100, pos))); if (h === '0') a = Math.min(pos, b); else b = Math.max(pos, a); state.v[i.key] = [a, b - a, 100 - b]; run(); update(); };
+  el.onpointerdown = (e) => { const h = e.target.closest('.h'); if (!h) return; el.setPointerCapture(e.pointerId); el.dataset.drag = h.dataset.h; };
+  el.onpointermove = (e) => { if (!el.dataset.drag) return; const r = el.getBoundingClientRect(); set(el.dataset.drag, (e.clientX - r.left) / r.width * 100); };
+  el.onpointerup = el.onpointercancel = () => { delete el.dataset.drag; };
+  el.onkeydown = (e) => { const h = e.target.closest('.h'); if (!h) return; const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); const cur = h.dataset.h === '0' ? val[0] : val[0] + val[1]; set(h.dataset.h, cur + d * (e.shiftKey ? 5 : 1)); el.querySelector(`.h[data-h="${h.dataset.h}"]`).focus(); };
+}
+
+function pinNow(label, c = chartFor()) {
+  if (!R || !canPin(c)) return;
+  const data = chartData(c);
+  if (Array.isArray(data)) state.pins.set(c.id, { label, series: data.map((d) => ({ ...d })) });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const transpose = t.closest('[data-transpose]');
+  if (transpose) {
+    const table = transpose.parentElement.querySelector('.tablebox');
+    const spare = transpose.parentElement.querySelector('template');
+    const current = table.firstElementChild;
+    table.replaceChildren(spare.content.firstElementChild);
+    spare.content.append(current);
+    table.scrollLeft = 0;
+    const rotated = transpose.getAttribute('aria-pressed') !== 'true';
+    transpose.setAttribute('aria-pressed', String(rotated));
+    if (rotated) state.transposedTables.add(transpose.dataset.transpose);
+    else state.transposedTables.delete(transpose.dataset.transpose);
+    return;
+  }
+  const tg = t.closest('[data-toggle]'); if (tg) { setVal(tg.dataset.toggle, !state.v[tg.dataset.toggle]); return; }
+  const ch = t.closest('[data-choice]'); if (ch) { const i = inputByKey(ch.dataset.choice), o = i.options.find((x) => String(x.value) === ch.dataset.val); setVal(i.key, o.value); return; }
+  const vw = t.closest('[data-view]');
+  if (vw) {
+    state.view = vw.dataset.view;
+    if (charts.some((c) => c.id === state.view)) state.chart = state.view;
+    state.cursor = null;
+    update(null, false);
+    return;
+  }
+  const pr = t.closest('[data-preset]'); if (pr) { const i = inputByKey(pr.dataset.preset); setVal(i.key, i.presets[+pr.dataset.n].value.slice()); return; }
+  if (t.closest('#pin')) {
+    const id = chartFor().id;
+    if (state.pins.has(id)) state.pins.delete(id);
+    else pinNow('Pinned plan');
+    update(null, false);
+    return;
+  }
+  const cp = t.closest('[data-copy]'); if (cp) { (navigator.clipboard?.writeText(cp.dataset.copy) || Promise.reject()).then(() => toast('Copied. Paste it in your chat'), () => toast(cp.dataset.copy)); }
+});
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset?.input; if (!k) return;
+  const raw = e.target.value.replace(/[^\d.\-]/g, '');
+  setVal(k, raw === '' ? null : Number(raw));
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.input) e.target.blur(); });
+const L = $('#lever'); if (L) L.addEventListener('input', () => setVal(S.lever, Number(L.value), true));
+let chartWidth = 0;
+new ResizeObserver(([entry]) => {
+  const width = entry.contentRect.width;
+  if (chartWidth === width || state.drag) return;
+  chartWidth = width;
+  drawView();
+}).observe($('#viewbox'));
+run(); update(null, false);
+})();
+</script>
+</body>
+</html>

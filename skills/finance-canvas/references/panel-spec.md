@@ -6,7 +6,7 @@
 
 1. Choosing parameters
 2. SPEC fields
-3. Chart kinds and the data `compute` must return
+3. Chart kinds, annotations, heatmaps and small multiples
 4. Examples: goal, loan comparison, emergency fund, recommendation
 
 ## 1. Choosing parameters
@@ -15,7 +15,7 @@ You decide what matters for this user's question. Rules of thumb:
 
 - **Hero = the answer.** The one number, range or verdict that answers the literal question.
 - **Lever = the input the question is about.** "How much monthly" → monthly. "By when" → years. "Is ₹X enough" → the target or amount.
-- **Chart = the result's shape:**
+- Use [the recipes](recipes.md) to choose 2–3 views. The first view answers the user's question. Give the other views distinct jobs. Match each chart to its data.
 
 | The result is… | `chart.kind` |
 |---|---|
@@ -40,9 +40,10 @@ const SPEC = {
   lever: 'inputKey',                    // numeric input shown as the main slider (optional)
   compute(v) { return {...} },          // ALL maths. v = { key: value, ..., _picks, _weights }
   hero(r, v, f) { return { big, sub, verdict, tone: 'good'|'bad'|'neutral' } },
-  chart: { kind, ... },                 // section 3
-  views: ['chart', 'table'] | ['chart', 'list', 'table'],
-  table: { from: 'series'|'items'|<key in r>, columns: [{ key, label, unit }] },
+  charts: [{ id, title, kind, from, /* kind fields below */ }],
+  views: ['list', 'table'],             // optional List in addition to chart buttons and Table
+  table: { from: 'series', columns: [{ key, label, unit }] }, // optional first chart fallback
+  annotations(r, v, f) { return [{ chart: 'projection', x: 7, y: 2500000, kind: 'point', label: 'Goal reached' }] },
   marker(r, v, f) { return { value, label } | null },   // optional mark on the lever slider
   cards(r, v, f) { return [{ title, detail, set: { inputKey: value } }] },  // one-tap changes
   cardsTitle: 'Ways to close the gap',
@@ -77,27 +78,79 @@ const SPEC = {
 
 **Units for axes and tables:** `'money' | 'percent' | 'years' | 'months' | 'number' | 'yearFromNow' | 'monthFromNow'`.
 
-## 3. Chart kinds: what `compute` returns
+## 3. Chart kinds and data
 
-| kind | `chart` fields | `compute` must return |
+Each chart needs a unique `id` and a short `title`. List and Table are reserved view ids. `from` picks the property in the output of `compute`. Omit it to use the defaults below. A legacy `chart: { kind, ... }` renders as a single chart. List reads `items` and remains useful for picks.
+
+Every chart has a table. The Table button shows the current chart’s table. You can set `table: { from, columns: [{ key, label, unit }] }` on a chart to show additional columns. A top-level `table` customizes the first chart’s table. Wide tables scroll inside the canvas and keep the first column visible. Below 480 px, a table with more than four columns offers transposition when it reduces the column count. Name units with `unit`, or set `xUnit` and `yUnit` on a scatter.
+
+| Kind | Fields on the chart | Default data in `compute` |
 |---|---|---|
-| `band` | `x, xFormat, low, high, unit, lines?: [{ key, label, dash? }], reference?: { input \| key, label }, xHandle?: { input }` | `series: [{ x, low, high, ...lines }]` (x = years or months from now) |
-| `line` | same, without `low`/`high`; use `lines` | `series` |
-| `bars` | `x?, xFormat?, bars: [{ key, label, color? }], stack?, unit` | `bars` or `series: [{ label \| x, ...keys }]` |
-| `compare` | `unit, better: 'lower'\|'higher', caption?` | `compare: [{ label, value, note? }]` |
+| `line` | `x, xFormat, unit, lines: [{ key, label, short?, dash? }]` | `series: [{ x, ...values }]` |
+| `band` | Line fields plus `low, high, bandLabel?, lowLabel?, highLabel?` | `series: [{ x, low, high, ...values }]` |
+| `area` | `x, xFormat, unit, areas: [{ key, label }]` | `series: [{ x, ...parts }]` |
+| `bars` | `x?, xFormat?, unit, stack?, bars: [{ key, label }]` | `bars` or `series: [{ label, ...values }]`. Use positive and negative values for diverging bars. A bar or area stack with more than five series keeps the four largest by total absolute value and folds the rest into Other. Other keeps positive and negative contributions on their respective sides. The table keeps the named series. |
+| `compare` | `unit, better: 'lower' or 'higher', caption?` | `compare: [{ label, value, note? }]` |
 | `progress` | `unit, caption?` | `progress: { value, target, label, targetLabel? }` |
-| `scatter` | `xLabel, yLabel, xUnit, yUnit, legend?: [{ group, label }], caption?` | `items: [{ id, label, x, y, size?, sizeLabel?, picked, group?, groupLabel?, score?, why?, amount?, weight?, sources? }]` |
-| `metric` | none | nothing extra |
+| `scatter` | `xLabel, yLabel, xUnit, yUnit, legend?: [{ group, label }]` | `items: [{ id, label, x, y, size?, sizeLabel?, picked, group?, groupLabel?, score?, why?, amount?, weight?, sources? }]` |
+| `waterfall` | `unit` | `steps: [{ label, value, total?, shortLabel? }]`. A total starts from zero and resets the running sum to its value. Use negative changes for deductions. Totals and subtotals are neutral, decreases use the second colour, and the final total has a direct amount label. |
+| `sankey` | `unit` | `nodes: [{ id, label }]` and `links: [{ from, to, value }]`. With `from`, return an object with both arrays at that key. Use positive amounts and two or three levels without cycles. Small flows fold into Other beyond 14 nodes. |
+| `donut` | `unit, targetUnit?, totalLabel?` | `slices: [{ label, value, target?, group? }]`. Supply target values in the same unit or set `targetUnit`. The outer ring shows target shares. Up to three groups, six slices and Other. |
+| `heatmap` | `x: { input, values }, y: { input, values }, value: (r) => number, center?, valueLabel?, unit` | The engine reruns `compute` for each cell. See below. |
+| `timeline` | `xFormat?, unit?` | `events: [{ x, label, amount?, group? }]`. Use ISO dates such as `2027-06-30` or numeric periods with `xFormat`. |
+| `dumbbell` | `unit, aLabel, bLabel` | `rows: [{ label, a, b }]` |
+| `multiples` | `panels: [{ id, title, kind, from, ...kindFields }]` | Each panel reads its own data. Panels with numeric x share one time axis and crosshair. Two waterfalls use the same value scale. |
+| `metric` | no chart fields | Hero only. |
 
-- `group` colours: `'low'`, `'medium'`, `'high'` (risk buckets), or none (accent).
-- Scatter clicks and list Add/Remove buttons write `v._picks[id] = true|false`, and the list's weight button writes `v._weights[id] = 1|2|3`. Your `compute` must respect them (see example D). For a split, return `splitAmounts: [low, mid, high]` to label the bar.
-- "Pin to compare" (band/line) and the cards' dashed "before" line work automatically.
+- For a line or band, use `reference: { input, label }` to make a draggable target, or `{ key, label }` for a fixed value returned by `compute`. Use `xHandle: { input }` for the horizon.
+- Scatter uses the low, medium and high groups in that order. List toggles update `v._picks[id]`. List weights update `v._weights[id]` to 1, 2 or 3. Respect both in `compute`. A risk split can return `splitAmounts: [low, mid, high]`.
+- Line, band and area let the reader follow values with a pointer or arrow keys. Use compact labels for crowded charts. The table keeps the full labels and values.
+
+### Annotations
+
+Return up to three meaningful milestones per chart. `chart` is a chart id or a panel id. Omit it to use the first chart. `x` uses the chart's numeric x units. Use `point` for a specific value, `vline` for an event across the plot, and `range` with `x2` for an interval.
+
+```js
+annotations(r, v, f) {
+  return r.firstHit == null ? [] : [{
+    chart: 'projection', kind: 'point', x: r.firstHit, y: v.goal,
+    label: 'Goal reached · ' + f.yearLabel(r.firstHit)
+  }];
+}
+```
+
+### What-if grid
+
+Use two different numeric inputs and up to eight valid values per axis. Keep `compute` free of side effects. Its output feeds the extractor and the hero. The extractor can return a number or `{ value: number, capped: true }`. A capped value is shown with a plus sign in the grid, tooltip and table. Set `center` for a meaningful split between shortfall and surplus. The current combination is outlined when it is in the grid. Tapping a cell updates both inputs at once.
+
+```js
+{ id: 'what-if', title: 'What-if', kind: 'heatmap',
+  x: { input: 'monthly', values: [12000, 16000, 20000, 24000, 28000] },
+  y: { input: 'years', values: [5, 7, 8, 10] },
+  value: (r) => r.endValue - r.target, center: 0, valueLabel: 'Surplus or shortfall', unit: 'money' }
+```
+
+### Small multiples
+
+Stack charts when two measures have different scales. Give both panels the same x units and format. The crosshair aligns across panels and the tooltip reads both.
+
+```js
+{ id: 'payoff', title: 'Payoff', kind: 'multiples', panels: [
+  { id: 'payments', title: 'Payments', kind: 'bars', from: 'schedule',
+    x: 'year', xFormat: 'years', unit: 'money', stack: true,
+    bars: [{ key: 'principal', label: 'Principal' }, { key: 'interest', label: 'Interest' }] },
+  { id: 'balance', title: 'Balance left', kind: 'line', from: 'schedule',
+    x: 'year', xFormat: 'years', unit: 'money', lines: [{ key: 'balance', label: 'Balance' }] }
+] }
+```
 
 ## 4. Examples
 
 ### A. Savings goal (band, two handles, lever, cards)
 
 `assets/template.html` ships with this example filled in. Read its SPEC as the reference pattern: blanks, a choice, a toggle, a solver marker and gap cards.
+
+The next examples show legacy one-chart syntax. Browse [recipes.md](recipes.md) for how to extend them with follow-up views.
 
 ### B. Prepay the loan or invest? (compare)
 

@@ -2,6 +2,8 @@
 name: finance-canvas
 description: >-
   Turns any personal-finance question into an interactive, single-file money canvas. The canvas has the answer up top, a chart the user can drag, sliders and toggles for the assumptions, the inputs, sources and next questions. Before building, it asks for the few personal details it needs: income, savings, goals, loans, risk comfort. It can read your bank and card statements from email if you connect it and say yes. It researches current rates, rules, prices and products when they matter. India-first (₹, lakh/crore, Indian tax and products), and it adapts to any country. Use this skill whenever someone asks a money question they would want to explore rather than just read about. Examples include savings goals, SIPs and investing, retirement, loans and EMIs, prepay vs invest, tax regime choices, emergency funds, credit cards, insurance cover, FDs, budgeting, or "which stock, fund or card should I pick". Use it even if they never say "chart", "artifact" or "calculator".
+metadata:
+  version: "1.1.0"
 ---
 
 # Finance Canvas
@@ -13,6 +15,10 @@ The canvas carries the work. When you deliver it, keep your chat reply to two or
 ## Workflow
 
 ### 1. Understand the question
+
+If web access is available, check [the GitHub plugin manifest](https://raw.githubusercontent.com/kshitizsriv/finance-canvas-skill/main/.claude-plugin/plugin.json) at most once per conversation.
+If its version is newer than `metadata.version`, give one line saying a new version is out, with the way to update for this host: `claude plugin update finance-canvas@finance-canvas` in Claude Code; re-upload the latest release ZIP in ChatGPT or Claude.ai; re-copy the skill folder in Codex or other agents. Then continue.
+Never install the update or modify files during this check.
 
 Work out which kind of answer it needs. Many questions need more than one, and they still get one canvas.
 
@@ -45,13 +51,13 @@ If you have a web search or fetch tool, look up the public facts the answer depe
 - With no search tool, use what you know, label those values "approximate, from general knowledge as of <date>", and add a line on what to verify.
 - For recommendations, read `references/recommendations.md` first.
 
-### 5. Choose the parameters and the chart
+### 5. Choose the parameters and views
 
-You choose the inputs, outputs and chart that fit this user's use case. Read `references/panel-spec.md` for the spec format, the chart-choice rules and examples. In short:
+Start from the matching recipe in [references/recipes.md](references/recipes.md). Pick 2–3 views. The first answers the question. Add a view only if it answers a question the user would plausibly ask next. Use [references/panel-spec.md](references/panel-spec.md) for the fields and data each view needs.
 
 - **Hero:** the one number or verdict that answers the question.
 - **Main slider:** the input the question is about. For "how much monthly", that's the monthly amount; for "by when", the years.
-- **Chart:** chosen by the result's shape. Value over time → band or line. Two or three options → compare. Amount vs target → progress. Many items with several measures → scatter plus list.
+- **Charts:** use `charts` to give each view a short title and its own data. Name the unit on each measure. When you need different scales, use stacked panels with a shared time axis.
 - **On-chart handles:** inputs that map onto an axis, such as a target line or an end date. At most two.
 - **Assumptions:** returns, inflation, rates. Use preset buttons or a small control, each labelled.
 - **Extra parameters the user cares about** (a yearly step-up, a bonus, a rate change in year 3) go into the inputs and into `compute`.
@@ -100,3 +106,4 @@ These paths are relative to the skill folder in `skills/finance-canvas/`.
 - `references/intake.md`: which personal details matter for each kind of question, and how to ask.
 - `references/panel-spec.md`: the SPEC format, chart rules and worked examples (goal, loan, compare, recommendation).
 - `references/recommendations.md`: researching, scoring and presenting picks for any product.
+- `references/recipes.md` — starting views, calculations and annotations for common questions.

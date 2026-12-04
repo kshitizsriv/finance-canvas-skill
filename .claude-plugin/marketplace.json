@@ -1,0 +1,14 @@
+{
+  "name": "finance-canvas",
+  "owner": {
+    "name": "kshitizsriv"
+  },
+  "plugins": [
+    {
+      "name": "finance-canvas",
+      "source": "./",
+      "description": "Turn personal finance questions into interactive, offline money canvases."
+    }
+  ],
+  "description": "The Finance Canvas plugin for interactive, offline money planning."
+}

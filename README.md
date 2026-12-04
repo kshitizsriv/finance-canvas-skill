@@ -1,6 +1,6 @@
 # Finance Canvas
 
-An agent skill that turns any personal-finance question into an **interactive money canvas**: a single HTML page with the answer up top, a chart you can drag, and sliders and toggles for your numbers and assumptions.
+An agent skill that turns any personal-finance question into an **interactive money canvas**: a single HTML page with the answer up top, two or three views you can explore, and sliders and toggles for your numbers and assumptions.
 
 > "Can I save ₹25 lakh for a house in 7 years?"
 > "Should I prepay my home loan or invest ₹5 lakh?"
@@ -12,6 +12,15 @@ The skill asks for the few details it needs, such as income, savings and risk co
 ## Install
 
 ### Claude Code
+
+In a Claude Code session, add the marketplace and install the plugin.
+
+```text
+/plugin marketplace add kshitizsriv/finance-canvas-skill
+/plugin install finance-canvas@finance-canvas
+```
+
+Or install the skill directly.
 
 ```bash
 npx skills add kshitizsriv/finance-canvas-skill
@@ -59,12 +68,33 @@ For questions where real numbers help, like spending, card choice, portfolio rev
 
 Your email is read only through a connector you turn on, and only after you say yes.
 
+## Examples
+
+Open an HTML file in your browser and use the view buttons above the chart. Each example uses illustrative Indian inputs.
+
+[Goal](examples/goal.html) · [Retirement](examples/retirement.html) · [Loan](examples/loan.html) · [Prepay vs invest](examples/prepay-vs-invest.html) · [Tax regime](examples/tax-regime.html) · [Budget](examples/budget.html) · [Credit card](examples/credit-card.html) · [Fund picks](examples/picks.html)
+
+| Example | Light | Dark |
+|---|---|---|
+| Goal | [![Goal in light mode](docs/goal-light.png)](docs/goal-light.png) | [![Goal in dark mode](docs/goal-dark.png)](docs/goal-dark.png) |
+| Loan | [![Loan in light mode](docs/loan-light.png)](docs/loan-light.png) | [![Loan in dark mode](docs/loan-dark.png)](docs/loan-dark.png) |
+| Tax | [![Tax regime in light mode](docs/tax-regime-light.png)](docs/tax-regime-light.png) | [![Tax regime in dark mode](docs/tax-regime-dark.png)](docs/tax-regime-dark.png) |
+| Budget | [![Budget in light mode](docs/budget-light.png)](docs/budget-light.png) | [![Budget in dark mode](docs/budget-dark.png)](docs/budget-dark.png) |
+
+Run the Chrome checks with `node scripts/check-examples.mjs`. Add `--screenshots` to refresh the 390 px screenshots. Set `FINANCE_CANVAS_CHROME` and `FINANCE_CANVAS_PLAYWRIGHT` if those tools are installed in different locations.
+
 ## What's inside
 
 ```text
+.claude-plugin/                      # Claude Code plugin and marketplace
+├── marketplace.json
+└── plugin.json
 .codex-plugin/plugin.json             # ChatGPT / Codex plugin manifest
+examples/                             # runnable offline canvases
+docs/                                 # screenshots
 scripts/
-└── package.sh                       # builds the ChatGPT ZIP
+├── check-examples.mjs                # browser and maths checks
+└── package.sh                        # builds the ChatGPT ZIP
 skills/
 └── finance-canvas/
     ├── SKILL.md                      # the workflow the agent follows
@@ -75,6 +105,7 @@ skills/
         ├── email-statements.md       # how to read statements with permission
         ├── intake.md                 # what to ask for each kind of question
         ├── panel-spec.md             # how a canvas is described, plus examples
+        ├── recipes.md                 # views and calculations by use case
         └── recommendations.md        # researching and scoring picks
 ```
 

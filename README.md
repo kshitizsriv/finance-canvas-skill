@@ -37,13 +37,13 @@ cp -r skills/finance-canvas ~/.claude/skills/
 
 ### Claude.ai and Claude desktop
 
-From the repo root, zip the skill folder with `(cd skills && zip -r ../finance-canvas.zip finance-canvas -x '*/.DS_Store')`. Enable code execution under **Settings → Capabilities** if needed. Upload the ZIP under **Customize → Skills → + → Create skill → Upload a skill**. On versions with a Skills section in Settings, use **Settings → Capabilities → Skills**.
+Download `finance-canvas-claude.zip` from the [latest GitHub release](https://github.com/kshitizsriv/finance-canvas-skill/releases/latest). Enable code execution under **Settings → Capabilities** if needed. Upload the ZIP under **Customize → Skills → + → Create skill → Upload a skill**. On versions with a Skills section in Settings, use **Settings → Capabilities → Skills**.
 
 ### ChatGPT
 
 Download `finance-canvas-chatgpt.zip` from the [latest GitHub release](https://github.com/kshitizsriv/finance-canvas-skill/releases/latest). In ChatGPT on the web, go to **Plugins → New Plugin → Upload** if that option is available. Workspace admins can also use **Admin console → Plugins → Add → Upload plugin**.
 
-To build the ZIP from a checkout, run `bash scripts/package.sh`. Find it in `dist/`.
+To build both ZIPs from a checkout, run `bash scripts/package.sh`. Find them in `dist/`.
 
 ### Codex
 

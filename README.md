@@ -68,8 +68,6 @@ The canvas adapts to light and dark mode and embeds a small offline subset of [I
 
 **Audit my finances** prepares a request you can review and take back to chat. **Share report** saves a PDF, copies a summary or downloads a snapshot. Turn on **Hide my amounts** to keep numbers out of the export while retaining proportions, dates and percentages. An HTML snapshot with amounts hidden opens as a static report.
 
-[Canvas actions on mobile](docs/goal-light.png) · [Share report sheet](docs/share-sheet-light.png)
-
 ## Optional: use your statements
 
 For questions where real numbers help, like spending, card choice, portfolio reviews, loan prepayment, tax or insurance renewal, the skill can offer to read recent statements. It tells you which statements, senders and dates it would search. You get to check the totals before it builds the offline canvas. Account numbers, card numbers and raw transactions stay out of the canvas. You can also type in your numbers or leave blanks to fill later.
@@ -81,14 +79,6 @@ Your email is read only through a connector you turn on, and only after you say 
 Open an HTML file in your browser and use the view buttons above the chart. Each example uses illustrative Indian inputs.
 
 [Goal](examples/goal.html) · [Retirement](examples/retirement.html) · [Loan](examples/loan.html) · [Prepay vs invest](examples/prepay-vs-invest.html) · [Tax regime](examples/tax-regime.html) · [Budget](examples/budget.html) · [Credit card](examples/credit-card.html) · [Fund picks](examples/picks.html) · [Finance audit](examples/audit.html)
-
-| Example | Light | Dark |
-|---|---|---|
-| Audit | [![Audit in light mode](docs/audit-light.png)](docs/audit-light.png) | [![Audit in dark mode](docs/audit-dark.png)](docs/audit-dark.png) |
-| Goal | [![Goal in light mode](docs/goal-light.png)](docs/goal-light.png) | [![Goal in dark mode](docs/goal-dark.png)](docs/goal-dark.png) |
-| Loan | [![Loan in light mode](docs/loan-light.png)](docs/loan-light.png) | [![Loan in dark mode](docs/loan-dark.png)](docs/loan-dark.png) |
-| Tax | [![Tax regime in light mode](docs/tax-regime-light.png)](docs/tax-regime-light.png) | [![Tax regime in dark mode](docs/tax-regime-dark.png)](docs/tax-regime-dark.png) |
-| Budget | [![Budget in light mode](docs/budget-light.png)](docs/budget-light.png) | [![Budget in dark mode](docs/budget-dark.png)](docs/budget-dark.png) |
 
 Run the Chrome checks with `node scripts/check-examples.mjs`. Add `--screenshots` to refresh the screenshots and example PDFs, or `--no-font` to exercise the fallback. Set `FINANCE_CANVAS_CHROME` and `FINANCE_CANVAS_PLAYWRIGHT` if those tools are installed in different locations.
 

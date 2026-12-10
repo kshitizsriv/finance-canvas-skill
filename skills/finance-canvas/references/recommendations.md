@@ -51,4 +51,4 @@ Adapt the criteria to what the user said. For example, "I travel abroad a lot" r
 - **For investable picks:** a risk-split bar the user can drag.
 - **List view:** rank, name, a "why" line (its top two criteria with values), the amount, a weight control and source chips.
 - **"How picks work":** the criteria, weights, filters and sizing rules in plain words, plus anything skipped and why.
-- **Footer:** "Researched picks for information, not licensed investment advice. Check current prices and terms before acting."
+- **Footer:** Use the shared disclaimer from [SKILL.md](../SKILL.md#shared-rules).

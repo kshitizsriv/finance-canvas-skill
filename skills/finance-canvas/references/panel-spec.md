@@ -52,7 +52,7 @@ const SPEC = {
   method: 'plain words', formula: 'optional, plain text', excludes: ['...'],
   sources: [{ title, url, date }],
   followUps: ['questions the user might ask next'],
-  disclaimer: 'one line',
+  disclaimer: 'one line from the shared rules',
   chartLabel: 'screen-reader summary of the chart'
 };
 ```
@@ -260,7 +260,7 @@ chart: { kind: 'scatter', xLabel: 'Volatility (risk)', yLabel: '5-yr return a ye
   legend: [{ group: 'low', label: 'Low risk' }, { group: 'medium', label: 'Medium' }, { group: 'high', label: 'High' }] },
 views: ['chart', 'list', 'table'],
 table: { from: 'items', columns: [{ key: 'label', label: 'Pick' }, { key: 'y', label: '5-yr return', unit: 'percent' }, { key: 'x', label: 'Volatility', unit: 'percent' }, { key: 'amount', label: 'Amount', unit: 'money' }] },
-disclaimer: 'Researched picks for information, not licensed investment advice. Check current prices and terms before acting.'
+disclaimer: sharedDisclaimer // Use the footer line from SKILL.md.
 ```
 
 Declare `CANDIDATES` and `CRITERIA` with `const` just above `const SPEC`, inside the same script.

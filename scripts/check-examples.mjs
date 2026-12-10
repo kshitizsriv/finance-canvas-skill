@@ -7,6 +7,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const { version } = JSON.parse(await readFile(path.join(root, '.claude-plugin/plugin.json'), 'utf8'));
+const versionPattern = new RegExp('Finance Canvas v' + version.replaceAll('.', '\\.'));
 // Needs playwright-core (npm i -D playwright-core) or FINANCE_CANVAS_PLAYWRIGHT=/path/to/playwright-core/index.mjs
 const playwrightPath = process.env.FINANCE_CANVAS_PLAYWRIGHT;
 const chromePath = process.env.FINANCE_CANVAS_CHROME ||
@@ -439,7 +441,7 @@ try {
     await pdf.locator('#hide-amounts').uncheck();
     await pdf.locator('[data-sheet-action=close]').click();
     await pdf.emulateMedia({ media: 'print' });
-    await stack.locator('[data-report-view=inputs]').waitFor();
+    await pdf.waitForFunction(() => /₹\s*\d/u.test(document.querySelector('#print-report')?.textContent ?? ''));
     assert.match(await stack.textContent(), /₹\s*\d/u);
     const artifact = await pdf.pdf({
       ...(withScreenshots && !noFont ? { path: path.join(root, 'docs', name.replace('.html', '-report.pdf')) } : {}),
@@ -492,19 +494,19 @@ try {
     assert.match(await frame.locator('dialog h2').textContent(), /Share report/);
     await frame.locator('#hide-amounts').check();
     await frame.locator('[data-sheet-action=copy-report]').click();
-    const summary = await manual(/Finance Canvas v1.2.0/);
+    const summary = await manual(versionPattern);
     assert.doesNotMatch(summary, /₹\s*\d/u);
     assert.match(summary, /₹ •••/u);
     await frame.locator('[data-sheet-action=back-share]').click();
     await frame.locator('[data-sheet-action=print]').click();
     assert.match(await frame.locator('dialog h2').textContent(), /Printing is blocked/);
-    await manual(/Finance Canvas v1.2.0/);
+    await manual(versionPattern);
     await frame.locator('[data-sheet-action=download]').click();
     const redacted = await manual(/<!doctype html>/i);
     assert.doesNotMatch(redacted, /₹\s*\d|const SPEC|snapshot-state/u);
     await frame.locator('[data-sheet-action=back-share]').click();
     await frame.locator('[data-sheet-action=share-native]').click();
-    await manual(/Finance Canvas v1.2.0/);
+    await manual(versionPattern);
     await frame.locator('[data-sheet-action=back-share]').click();
     await frame.locator('#hide-amounts').uncheck();
     await frame.locator('[data-sheet-action=download]').click();
